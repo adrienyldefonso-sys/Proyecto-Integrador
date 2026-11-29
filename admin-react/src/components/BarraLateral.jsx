@@ -11,7 +11,7 @@ const SECCIONES = [
   { vista: 'usuarios', texto: 'Usuarios', icono: 'persona' },
 ]
 
-function Sesion({ sesion }) {
+function Sesion({ sesion, onSalir }) {
   if (!sesion) return null
 
   if (!sesion.autenticado) {
@@ -37,9 +37,9 @@ function Sesion({ sesion }) {
         <p className="sesion-nombre">{sesion.usuario}</p>
         <p className="sesion-rol">{sesion.es_agronomo ? 'Agrónomo' : 'Sin permisos de agrónomo'}</p>
       </div>
-      <a className="sesion-salir" href="/admin/logout/" title="Cerrar sesión" aria-label="Cerrar sesión">
+      <button type="button" className="sesion-salir" onClick={onSalir} title="Cerrar sesión" aria-label="Cerrar sesión">
         <Icono nombre="salir" tamano={18} />
-      </a>
+      </button>
     </div>
   )
 }
@@ -68,7 +68,7 @@ function TemaToggle() {
   )
 }
 
-export default function BarraLateral({ vista, pendientes, sesion }) {
+export default function BarraLateral({ vista, pendientes, sesion, onSalir }) {
   return (
     <aside className="barra-lateral">
       <div className="marca-lateral">
@@ -103,7 +103,7 @@ export default function BarraLateral({ vista, pendientes, sesion }) {
           Administración de Django
         </a>
         <TemaToggle />
-        <Sesion sesion={sesion} />
+        <Sesion sesion={sesion} onSalir={onSalir} />
       </div>
     </aside>
   )

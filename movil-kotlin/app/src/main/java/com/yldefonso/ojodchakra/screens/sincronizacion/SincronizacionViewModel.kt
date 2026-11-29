@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.yldefonso.ojodchakra.clima.actualizarPronosticos
 import com.yldefonso.ojodchakra.local.AppDatabase
 import com.yldefonso.ojodchakra.red.ClienteApiHttp
 import com.yldefonso.ojodchakra.sesion.SesionUsuario
@@ -72,6 +73,9 @@ class SincronizacionViewModel(application: Application) : AndroidViewModel(appli
             try {
                 _estado.update { it.copy(sincronizando = true) }
                 val resumen = sincronizador.sincronizar()
+                if (!resumen.sinConexion) {
+                    runCatching { actualizarPronosticos(getApplication(), SesionUsuario.propietarioActual) }
+                }
                 _estado.value = EstadoSincronizacion(false, resumen.texto())
             } catch (e: CancellationException) {
                 throw e

@@ -25,7 +25,7 @@ export default function Usuarios({ usuarioId, onSeleccionar, onVolver }) {
   const cabecera = (
     <EncabezadoPagina
       titulo="Usuarios"
-      subtitulo="Quién usa la app, cuándo entra y qué tiene registrado."
+      subtitulo="Cuentas de agricultores y su actividad."
       actualizado={cuentas.actualizado}
       onActualizar={cuentas.recargar}
     />

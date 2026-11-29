@@ -9,11 +9,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.yldefonso.ojodchakra.data.local.DiagnosticoDao
 import com.yldefonso.ojodchakra.data.model.Diagnostico
 import com.yldefonso.ojodchakra.data.model.Parcela
+import com.yldefonso.ojodchakra.data.model.PronosticoDia
 import com.yldefonso.ojodchakra.data.model.Usuario
 
 @Database(
-    entities = [Usuario::class, Parcela::class, Diagnostico::class],
-    version = 5,
+    entities = [Usuario::class, Parcela::class, Diagnostico::class, PronosticoDia::class],
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -21,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun diagnosticoDao(): DiagnosticoDao
     abstract fun parcelaDao(): ParcelaDao
     abstract fun sincronizacionDao(): SincronizacionDao
+    abstract fun pronosticoDao(): PronosticoDao
 
     companion object {
         @Volatile
@@ -113,6 +115,26 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Versión 5 a 6: pronóstico del clima por parcela, guardado para usarlo sin señal
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS pronosticos (
+                        parcela_id TEXT NOT NULL,
+                        dia TEXT NOT NULL,
+                        lluvia_mm REAL NOT NULL,
+                        temp_min REAL NOT NULL,
+                        temp_max REAL NOT NULL,
+                        humedad_media REAL NOT NULL,
+                        fecha_consulta INTEGER NOT NULL,
+                        PRIMARY KEY(parcela_id, dia)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -120,7 +142,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "ojodchakra.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }

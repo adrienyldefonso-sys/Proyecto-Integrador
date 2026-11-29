@@ -174,7 +174,7 @@ export default function Revisiones() {
     <>
       <EncabezadoPagina
         titulo="Revisiones"
-        subtitulo="Confirma o corrige los diagnósticos que los agricultores pidieron revisar."
+        subtitulo="Diagnósticos pendientes de validación."
         actualizado={actualizado}
         onActualizar={recargar}
       />

@@ -84,7 +84,9 @@ public class AuthServicio {
         }
         return sesiones.findByTokenHash(hashToken(token))
                 .filter(sesion -> sesion.getExpira().isAfter(ahora()))
-                .map(sesion -> sesion.getUsuarioId().equals(usuarioId))
+                .filter(sesion -> sesion.getUsuarioId().equals(usuarioId))
+                .flatMap(sesion -> usuarios.findById(usuarioId))
+                .map(Usuario::isActivo)
                 .orElse(false);
     }
 

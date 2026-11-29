@@ -1,3 +1,4 @@
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -60,6 +61,7 @@ class SesionView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
+        get_token(request)  # deja lista la cookie CSRF para el formulario de acceso
         usuario = request.user
         autenticado = bool(usuario and usuario.is_authenticated)
         return Response({

@@ -32,6 +32,12 @@ class Usuario(AbstractUser):
     def __str__(self):
         return self.username
 
+    def save(self, *args, **kwargs):
+        # Un agricultor nunca entra al admin de Django, aunque alguien le marque la casilla
+        if self.rol == self.Rol.AGRICULTOR and not self.is_superuser:
+            self.is_staff = False
+        super().save(*args, **kwargs)
+
 
 class Parcela(models.Model):
     id = models.CharField(

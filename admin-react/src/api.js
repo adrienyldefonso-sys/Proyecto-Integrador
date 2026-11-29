@@ -97,3 +97,8 @@ export const cambiarEstadoUsuario = (id, activo) =>
 
 export const cerrarSesionesUsuario = (id) =>
   enviarJson(`/api/usuarios/${encodeURIComponent(id)}/cerrar-sesiones/`, {})
+
+// Inicio de sesión del panel: el servidor limita los intentos y solo acepta agrónomos
+export const iniciarSesion = (usuario, clave) => enviarJson('/api/login/', { usuario, clave })
+
+export const cerrarSesion = () => enviarJson('/api/logout/', {})

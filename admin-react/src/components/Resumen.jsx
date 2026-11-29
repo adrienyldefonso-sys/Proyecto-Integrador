@@ -3,6 +3,7 @@ import { URGENCIAS, formatearConfianza, formatearHora, nombrePlaga, porcentaje, 
 import { useCarga } from '../hooks/useCarga'
 import EncabezadoPagina from './EncabezadoPagina'
 import Icono from './Icono'
+import Paisaje from './Paisaje'
 import ErrorCarga from './ErrorCarga'
 import Esqueleto from './Esqueleto'
 
@@ -13,19 +14,6 @@ const TONO_PLAGA = { Potato___healthy: 'ok', Potato___Early_blight: 'media', Pot
 
 const ICONOS_INDICADOR = ['parcela', 'alerta', 'reloj', 'persona', 'revisar', 'ok']
 
-// Paisaje de cabecera: colinas y surcos dibujados en SVG, sin imágenes externas
-function Paisaje() {
-  return (
-    <svg className="resumen-paisaje" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-      <circle cx="1010" cy="62" r="30" className="paisaje-sol" />
-      <path d="M0 128 C 160 84, 330 104, 500 132 S 860 92, 1200 124 L1200 220 L0 220 Z" className="paisaje-colina-lejana" />
-      <path d="M0 168 C 220 124, 420 152, 620 170 S 980 134, 1200 160 L1200 220 L0 220 Z" className="paisaje-colina" />
-      {[0, 1, 2, 3].map((i) => (
-        <path key={i} d={`M0 ${190 + i * 8} Q 600 ${182 + i * 8} 1200 ${188 + i * 8}`} className="paisaje-surco" />
-      ))}
-    </svg>
-  )
-}
 
 const etiquetaSemana = (iso) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })
@@ -47,6 +35,7 @@ export default function Resumen({ onIr }) {
   const cabecera = (
     <EncabezadoPagina
       titulo="Resumen general"
+      kicker="Monitoreo agrícola"
       subtitulo="Indicadores del monitoreo de parcelas. Se actualiza cada minuto."
       actualizado={actualizado}
       onActualizar={recargar}
@@ -89,21 +78,7 @@ export default function Resumen({ onIr }) {
 
   return (
     <div className="resumen">
-      <header className="resumen-hero">
-        <Paisaje />
-        <div className="resumen-hero-texto">
-          <p className="resumen-kicker">Monitoreo agrícola</p>
-          <h1 className="resumen-titulo">Resumen general</h1>
-          <p className="resumen-sub">Estado de las parcelas y actividad del panel, actualizado cada minuto.</p>
-        </div>
-        <div className="resumen-hero-acciones">
-          {actualizado && <span>Actualizado a las {formatearHora(actualizado)}</span>}
-          <button type="button" className="boton" onClick={recargar}>
-            <Icono nombre="actualizar" tamano={16} />
-            Actualizar
-          </button>
-        </div>
-      </header>
+      {cabecera}
 
       <section className="resumen-indicadores" aria-label="Indicadores clave">
         {indicadores.map((indicador, indice) => (

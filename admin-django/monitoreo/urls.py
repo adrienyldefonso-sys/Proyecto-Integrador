@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from .views_alertas import AlertasView
+from .views_auth import LoginView, LogoutView
 from .views_metricas import MetricasView
 from .views_revision import RevisarDiagnosticoView, RevisionesListView, SesionView
 from .views_usuarios import (
@@ -19,6 +20,8 @@ urlpatterns = [
     path("alertas/", AlertasView.as_view(), name="alertas"),
     path("metricas/", MetricasView.as_view(), name="metricas"),
     path("sesion/", SesionView.as_view(), name="sesion"),
+    path("login/", LoginView.as_view(), name="login"),
+    path("logout/", LogoutView.as_view(), name="logout"),
     path("revisiones/", RevisionesListView.as_view(), name="revisiones"),
     path(
         "diagnosticos/<str:diagnostico_id>/revision/",

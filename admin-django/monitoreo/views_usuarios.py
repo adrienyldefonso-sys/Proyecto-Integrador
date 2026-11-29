@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from .models import Diagnostico, Parcela, SesionMovil, Usuario
 from .permisos import EsAgronomo
+from .seguridad import registrar_accion
 
 # Solo se gestionan cuentas de agricultores: las del agrónomo y del administrador no se pueden desactivar desde aquí.
 MAX_INICIOS = 30
@@ -103,6 +104,8 @@ class UsuarioEstadoView(APIView):
         cuenta.save(update_fields=["is_active"])
         if not activo:
             SesionMovil.objects.filter(usuario=cuenta).delete()
+        registrar_accion(request, "CUENTA_ESTADO", "usuario", cuenta.pk,
+                         f"Cuenta {cuenta.username} {'activada' if cuenta.is_active else 'desactivada'}")
         return Response(_serializar_cuenta(_cuentas_agricultores().get(pk=cuenta.pk)))
 
 
@@ -113,4 +116,6 @@ class UsuarioCerrarSesionesView(APIView):
     def post(self, request, usuario_id):
         cuenta = get_object_or_404(Usuario.objects.filter(rol=Usuario.Rol.AGRICULTOR), pk=usuario_id)
         cerradas, _ = SesionMovil.objects.filter(usuario=cuenta).delete()
+        registrar_accion(request, "CUENTA_CERRAR_SESIONES", "usuario", cuenta.pk,
+                         f"Sesiones móviles cerradas de {cuenta.username}: {cerradas}")
         return Response({"cerradas": cerradas})

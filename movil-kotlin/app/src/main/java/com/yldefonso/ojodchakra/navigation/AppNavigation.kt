@@ -18,6 +18,7 @@ import com.yldefonso.ojodchakra.screens.history.HistoryScreen
 import com.yldefonso.ojodchakra.screens.ajustes.AjustesScreen
 import com.yldefonso.ojodchakra.screens.home.HomeScreen
 import com.yldefonso.ojodchakra.screens.parcelas.ParcelaFormScreen
+import com.yldefonso.ojodchakra.screens.parcelas.ParcelaDetalleScreen
 import com.yldefonso.ojodchakra.screens.mapa.MapaParcelasScreen
 import com.yldefonso.ojodchakra.screens.parcelas.ParcelasScreen
 import com.yldefonso.ojodchakra.screens.auth.PantallaBienvenida
@@ -132,7 +133,19 @@ fun AppNavigation() {
             ParcelasScreen(
                 onBack = { navController.popBackStack() },
                 onRegistrar = { navController.navigate("parcela_form") },
-                onVerMapa = { navController.navigate("mapa_parcelas") }
+                onVerMapa = { navController.navigate("mapa_parcelas") },
+                onVerDetalle = { id -> navController.navigate("parcela_detalle/$id") }
+            )
+        }
+
+        // 6c. DETALLE DE UNA PARCELA: riesgo por clima y datos del lugar
+        composable(
+            "parcela_detalle/{parcelaId}",
+            arguments = listOf(navArgument("parcelaId") { type = NavType.StringType })
+        ) { entrada ->
+            ParcelaDetalleScreen(
+                parcelaId = entrada.arguments?.getString("parcelaId").orEmpty(),
+                onBack = { navController.popBackStack() }
             )
         }
 

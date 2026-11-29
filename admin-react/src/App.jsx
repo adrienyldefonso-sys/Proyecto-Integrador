@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
-import { obtenerRevisiones, obtenerSesion } from './api'
+import { cerrarSesion, obtenerRevisiones, obtenerSesion } from './api'
+import Acceso from './components/Acceso'
 import BarraLateral from './components/BarraLateral'
+import ErrorCarga from './components/ErrorCarga'
 import Marca from './components/Marca'
 import Resumen from './components/Resumen'
 import Revisiones from './components/Revisiones'
@@ -28,12 +30,29 @@ export default function App() {
     document.title = `${TITULOS[vista]} · OjoDChakra`
   }, [vista])
 
+  // Sin sesión de agrónomo no se ve ningún dato del panel
+  if (sesion.error && !sesion.datos) {
+    return (
+      <main className="acceso">
+        <ErrorCarga error={sesion.error} titulo="No se pudo abrir el panel" onReintentar={sesion.recargar} />
+      </main>
+    )
+  }
+  if (!sesion.datos) return null
+  if (!sesion.datos.es_agronomo) return <Acceso onIngreso={sesion.recargar} />
+
+  const salir = async () => {
+    await cerrarSesion()
+    sesion.recargar()
+  }
+
   return (
     <div className="shell">
       <BarraLateral
         vista={vista}
         pendientes={pendientes.datos ? pendientes.datos.length : null}
         sesion={sesion.datos}
+        onSalir={salir}
       />
       <main className="contenido">
         <div className="marca-movil">

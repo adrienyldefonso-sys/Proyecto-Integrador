@@ -104,3 +104,10 @@ REST_FRAMEWORK = {
 
 # Panel web en desarrollo (React con Vite, que reenvía las peticiones a Django)
 CSRF_TRUSTED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+# Sesiones del panel: cookie no accesible desde JavaScript, sin envío en peticiones cruzadas
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 60 * 60 * 8  # ocho horas
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True

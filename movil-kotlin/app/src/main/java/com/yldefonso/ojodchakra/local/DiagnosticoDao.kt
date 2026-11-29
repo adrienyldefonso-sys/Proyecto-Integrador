@@ -22,6 +22,9 @@ interface DiagnosticoDao {
     @Query("SELECT * FROM diagnosticos WHERE id = :id")
     fun observarPorId(id: String): Flow<Diagnostico?>
 
+    @Query("SELECT * FROM diagnosticos WHERE parcela_id = :parcelaId ORDER BY fecha_captura DESC LIMIT 1")
+    fun observarUltimoDeParcela(parcelaId: String): Flow<Diagnostico?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(diagnostico: Diagnostico)
 

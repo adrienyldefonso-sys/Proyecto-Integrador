@@ -1,5 +1,6 @@
 package com.yldefonso.ojodchakra.screens.parcelas
 
+import com.yldefonso.ojodchakra.clima.RiesgoClimaChip
 import com.yldefonso.ojodchakra.ui.iconos.IconosOjoD
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,12 +45,16 @@ import com.yldefonso.ojodchakra.ui.componentes.Tarjeta
 import com.yldefonso.ojodchakra.ui.componentes.TipoEstado
 import com.yldefonso.ojodchakra.util.FormatoParcela
 import com.yldefonso.ojodchakra.util.UbicacionHelper
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun ParcelasScreen(
     onBack: () -> Unit,
     onRegistrar: () -> Unit,
     onParcelaClick: ((String) -> Unit)? = null,
+    onVerDetalle: ((String) -> Unit)? = null,
     onSinParcela: (() -> Unit)? = null,
     onVerMapa: (() -> Unit)? = null,
     titulo: String = "Mis parcelas",
@@ -110,7 +117,7 @@ fun ParcelasScreen(
                         items(lista, key = { it.parcela.id }) { item ->
                             ParcelaItem(
                                 item = item,
-                                onClick = onParcelaClick?.let { clic -> { clic(item.parcela.id) } }
+                                onClick = (onParcelaClick ?: onVerDetalle)?.let { clic -> { clic(item.parcela.id) } }
                             )
                         }
                     }
@@ -144,15 +151,13 @@ private fun ParcelaItem(item: ParcelaConConteo, onClick: (() -> Unit)?) {
 
     Tarjeta(
         modifier = Modifier.fillMaxWidth(),
-        onClick = onClick
+        onClick = onClick,
+        padding = 18.dp
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconoContenedor(icono = IconosOjoD.Parcela, tamano = 46.dp)
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            IconoContenedor(icono = IconosOjoD.Parcela, tamano = 56.dp)
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = parcela.nombre,
                     style = MaterialTheme.typography.titleMedium,
@@ -160,25 +165,104 @@ private fun ParcelaItem(item: ParcelaConConteo, onClick: (() -> Unit)?) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = if (parcela.referencia.isBlank()) parcela.cultivo
-                    else "${parcela.cultivo} · ${parcela.referencia}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                DatoLinea(etiqueta = "Cultivo", valor = parcela.cultivo.ifBlank { "Sin definir" })
+                DatoLinea(
+                    etiqueta = "Referencia",
+                    valor = parcela.referencia.ifBlank { "Sin referencia" }
                 )
-                Text(
-                    text = FormatoParcela.coordenadas(parcela.latitud, parcela.longitud),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                DatoLinea(
+                    etiqueta = "Ubicación",
+                    valor = if (parcela.tieneCoordenadas) {
+                        FormatoParcela.coordenadas(parcela.latitud, parcela.longitud)
+                    } else {
+                        "Sin ubicación"
+                    }
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Insignia(
-                texto = FormatoParcela.conteoDiagnosticos(item.totalDiagnosticos),
-                tipo = if (tieneDiagnosticos) TipoEstado.EXITO else TipoEstado.NEUTRO
-            )
+            Spacer(modifier = Modifier.width(12.dp))
+            ContadorDiagnosticos(total = item.totalDiagnosticos, activo = tieneDiagnosticos)
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant)
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (parcela.tieneCoordenadas) {
+                RiesgoClimaChip(parcelaId = parcela.id)
+            } else {
+                Insignia(texto = "Sin ubicación", tipo = TipoEstado.NEUTRO)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            if (onClick != null) {
+                Text(
+                    text = "Ver detalle",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+/** Línea de dato con etiqueta de ancho fijo: los valores quedan alineados entre tarjetas. */
+@Composable
+private fun DatoLinea(etiqueta: String, valor: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = etiqueta,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(84.dp)
+        )
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** Bloque a la derecha con el número de diagnósticos: aprovecha el ancho sobrante. */
+@Composable
+private fun ContadorDiagnosticos(total: Int, activo: Boolean) {
+    val fondo = if (activo) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val tinte = if (activo) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = Modifier
+            .width(72.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(fondo)
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = total.toString(),
+            style = MaterialTheme.typography.headlineSmall,
+            color = tinte
+        )
+        Text(
+            text = if (total == 1) "diagnóstico" else "diagnósticos",
+            style = MaterialTheme.typography.labelSmall,
+            color = tinte,
+            textAlign = TextAlign.Center
+        )
     }
 }

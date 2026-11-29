@@ -41,7 +41,7 @@ function Visita({ item, onVerHistorial }) {
   const ultimo = item.ultimo_diagnostico
 
   return (
-    <article className={`visita visita-${urgencia.tono}`}>
+    <article className={`visita visita-${urgencia.tono}`} title={item.motivo}>
       <span className="numero" aria-label={`Visita número ${item.orden}`}>
         {item.orden}
       </span>
@@ -51,7 +51,6 @@ function Visita({ item, onVerHistorial }) {
           <Insignia tono={urgencia.tono} texto={urgencia.texto} />
         </div>
         <MetaParcela parcela={item.parcela} />
-        <p className="motivo">{item.motivo}</p>
         {ultimo && (
           <p className="ultimo">
             <Icono nombre="reloj" tamano={14} />
@@ -117,7 +116,7 @@ export default function Tablero({ onVerHistorial }) {
   const cabecera = (
     <EncabezadoPagina
       titulo="Alertas y ruta"
-      subtitulo="Prioriza tus visitas técnicas según el último diagnóstico de cada parcela."
+      subtitulo="Visitas ordenadas por urgencia."
       actualizado={actualizado}
       onActualizar={recargar}
     />
@@ -156,8 +155,8 @@ export default function Tablero({ onVerHistorial }) {
               <Icono nombre={ICONOS_KPI[nivel]} tamano={24} />
             </span>
             <div>
-              <p className="kpi-valor">{resumen[nivel]}</p>
               <p className="kpi-etiqueta">{URGENCIAS[nivel].texto}</p>
+              <p className="kpi-valor">{resumen[nivel]}</p>
             </div>
           </article>
         ))}
@@ -209,8 +208,8 @@ export default function Tablero({ onVerHistorial }) {
             <BarraEstado resumen={resumen} />
           </section>
 
-          <section className="tarjeta-panel ayuda">
-            <h2>¿Cómo se calcula la urgencia?</h2>
+          <details className="tarjeta-panel ayuda">
+            <summary>¿Cómo se calcula la urgencia?</summary>
             <ul>
               <li>
                 <Insignia tono="alta" texto="Alta" />
@@ -226,7 +225,7 @@ export default function Tablero({ onVerHistorial }) {
               </li>
             </ul>
             <p className="muted">Dentro de cada nivel va primero el diagnóstico más reciente.</p>
-          </section>
+          </details>
         </aside>
       </div>
     </>

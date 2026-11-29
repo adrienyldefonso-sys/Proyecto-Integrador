@@ -3,6 +3,7 @@ package com.yldefonso.ojodchakra.sincronizacion
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.yldefonso.ojodchakra.clima.actualizarPronosticos
 import com.yldefonso.ojodchakra.local.AppDatabase
 import com.yldefonso.ojodchakra.red.ClienteApiHttp
 import com.yldefonso.ojodchakra.sesion.SesionUsuario
@@ -24,7 +25,12 @@ class SincronizacionWorker(
         return try {
             val dao = AppDatabase.getInstance(applicationContext).sincronizacionDao()
             val resumen = Sincronizador(dao, ClienteApiHttp()) { SesionUsuario.propietarioActual }.sincronizar()
-            if (resumen.sinConexion) Result.retry() else Result.success()
+            if (resumen.sinConexion) {
+                Result.retry()
+            } else {
+                runCatching { actualizarPronosticos(applicationContext, SesionUsuario.propietarioActual) }
+                Result.success()
+            }
         } catch (e: Exception) {
             Result.retry()
         }

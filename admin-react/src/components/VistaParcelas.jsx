@@ -18,7 +18,7 @@ export default function VistaParcelas({ parcelaId, onSeleccionar, onVolver }) {
   const cabecera = (
     <EncabezadoPagina
       titulo="Parcelas"
-      subtitulo="Consulta el historial de diagnósticos con su evidencia fotográfica."
+      subtitulo="Historial de diagnósticos por parcela."
       actualizado={parcelas.actualizado}
       onActualizar={parcelas.recargar}
     />

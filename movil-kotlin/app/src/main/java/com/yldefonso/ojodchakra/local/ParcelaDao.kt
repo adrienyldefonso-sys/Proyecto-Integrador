@@ -15,6 +15,9 @@ interface ParcelaDao {
     @Query("SELECT p.*, (SELECT COUNT(*) FROM diagnosticos d WHERE d.parcela_id = p.id) AS total_diagnosticos FROM parcelas p WHERE p.usuario_id = :usuarioId ORDER BY p.fecha_registro DESC")
     fun observarConConteo(usuarioId: String): Flow<List<ParcelaConConteo>>
 
+    @Query("SELECT p.*, (SELECT COUNT(*) FROM diagnosticos d WHERE d.parcela_id = p.id) AS total_diagnosticos FROM parcelas p WHERE p.id = :id LIMIT 1")
+    fun observarConteoPorId(id: String): Flow<ParcelaConConteo?>
+
     @Query("SELECT * FROM parcelas WHERE id = :id")
     suspend fun obtenerPorId(id: String): Parcela?
 
