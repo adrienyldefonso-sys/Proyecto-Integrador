@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Diagnostico, Parcela, SesionMovil, Usuario
-from .permisos import EsAgronomo
+from .permisos import EsAdministrador
 from .seguridad import registrar_accion
 
 # Solo se gestionan cuentas de agricultores: las del agrónomo y del administrador no se pueden desactivar desde aquí.
@@ -48,7 +48,7 @@ def _serializar_cuenta(usuario):
 
 
 class UsuariosListView(APIView):
-    permission_classes = [EsAgronomo]
+    permission_classes = [EsAdministrador]
 
     def get(self, request):
         cuentas = _cuentas_agricultores().order_by(
@@ -58,7 +58,7 @@ class UsuariosListView(APIView):
 
 
 class UsuarioDetalleView(APIView):
-    permission_classes = [EsAgronomo]
+    permission_classes = [EsAdministrador]
 
     def get(self, request, usuario_id):
         cuenta = get_object_or_404(_cuentas_agricultores(), pk=usuario_id)
@@ -93,7 +93,7 @@ class UsuarioDetalleView(APIView):
 
 class UsuarioEstadoView(APIView):
     """Activa o desactiva la cuenta. Al desactivarla también se cierran sus sesiones."""
-    permission_classes = [EsAgronomo]
+    permission_classes = [EsAdministrador]
 
     def post(self, request, usuario_id):
         cuenta = get_object_or_404(Usuario.objects.filter(rol=Usuario.Rol.AGRICULTOR), pk=usuario_id)
@@ -111,7 +111,7 @@ class UsuarioEstadoView(APIView):
 
 class UsuarioCerrarSesionesView(APIView):
     """Cierra todas las sesiones de la app móvil de la cuenta. Tendrá que volver a iniciar sesión."""
-    permission_classes = [EsAgronomo]
+    permission_classes = [EsAdministrador]
 
     def post(self, request, usuario_id):
         cuenta = get_object_or_404(Usuario.objects.filter(rol=Usuario.Rol.AGRICULTOR), pk=usuario_id)

@@ -99,9 +99,6 @@ export default function Resumen({ onIr }) {
         <button type="button" className="boton secundario pequeno" onClick={() => onIr('revisiones')}>
           Revisar diagnósticos
         </button>
-        <button type="button" className="boton secundario pequeno" onClick={() => onIr('usuarios')}>
-          Gestionar usuarios
-        </button>
       </nav>
 
       <div className="resumen-grid">

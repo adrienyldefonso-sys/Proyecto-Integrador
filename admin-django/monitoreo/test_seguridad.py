@@ -1,4 +1,3 @@
-from django.core.cache import cache
 from rest_framework.test import APIClient, APITestCase
 
 from .models import EventoAuditoria, Usuario
@@ -8,7 +7,6 @@ CLAVE = "ClaveSegura123"
 
 class AccesoAlPanelTests(APITestCase):
     def setUp(self):
-        cache.clear()
         self.agronomo = Usuario.objects.create_user(
             username="agronomo1", password=CLAVE, rol=Usuario.Rol.AGRONOMO
         )
@@ -24,7 +22,7 @@ class AccesoAlPanelTests(APITestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertTrue(self.client.get("/api/sesion/").json()["autenticado"])
         evento = EventoAuditoria.objects.get(accion="LOGIN_OK")
-        self.assertEqual(evento.usuario_id, self.agronomo.id)
+        self.assertEqual(evento.usuario_id, str(self.agronomo.id))
         self.assertEqual(evento.origen, "django")
         self.assertTrue(evento.ip)
 
@@ -39,19 +37,19 @@ class AccesoAlPanelTests(APITestCase):
         self.assertEqual(respuesta.status_code, 401)
         self.assertTrue(EventoAuditoria.objects.filter(accion="LOGIN_FALLIDO").exists())
 
-    def test_tras_cinco_fallos_la_cuenta_se_bloquea_aunque_la_clave_sea_correcta(self):
-        for _ in range(5):
+    def test_tras_tres_fallos_la_cuenta_se_bloquea_aunque_la_clave_sea_correcta(self):
+        for _ in range(3):
             self.assertEqual(self.login("agronomo1", "mal").status_code, 401)
         respuesta = self.login("agronomo1", CLAVE)
         self.assertEqual(respuesta.status_code, 429)
         self.assertTrue(EventoAuditoria.objects.filter(accion="LOGIN_BLOQUEADO").exists())
 
     def test_un_acceso_correcto_reinicia_el_conteo(self):
-        for _ in range(4):
+        for _ in range(2):
             self.login("agronomo1", "mal")
         self.assertEqual(self.login("agronomo1", CLAVE).status_code, 200)
         self.client.post("/api/logout/", {}, format="json")
-        for _ in range(4):
+        for _ in range(2):
             self.assertEqual(self.login("agronomo1", "mal").status_code, 401)
 
     def test_la_cookie_de_sesion_no_es_accesible_desde_javascript(self):
@@ -79,7 +77,6 @@ class AccesoAlPanelTests(APITestCase):
 
 class AutorizacionTests(APITestCase):
     def setUp(self):
-        cache.clear()
         self.agricultor = Usuario.objects.create_user(
             username="juan", password=CLAVE, rol=Usuario.Rol.AGRICULTOR
         )
@@ -108,8 +105,9 @@ class AutorizacionTests(APITestCase):
         self.assertFalse(cuenta.is_staff)
 
     def test_cambiar_estado_de_una_cuenta_deja_huella_con_usuario_e_ip(self):
-        self.client.force_authenticate(self.agronomo)
+        administrador = Usuario.objects.create(username="admin", is_superuser=True, is_staff=True)
+        self.client.force_authenticate(administrador)
         self.client.post(f"/api/usuarios/{self.agricultor.id}/estado/", {"activo": False}, format="json")
         evento = EventoAuditoria.objects.get(accion="CUENTA_ESTADO")
-        self.assertEqual(evento.usuario_id, self.agronomo.id)
+        self.assertEqual(evento.usuario_id, str(administrador.id))
         self.assertEqual(evento.entidad_id, str(self.agricultor.pk))

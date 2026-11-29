@@ -22,7 +22,7 @@ const CONFIRMACIONES = {
   },
 }
 
-export default function UsuarioDetalle({ usuarioId, onCambio }) {
+export default function UsuarioDetalle({ usuarioId, onCambio, esAdministrador = false }) {
   const detalle = useCarga(() => obtenerUsuario(usuarioId), [usuarioId])
   const [confirmando, setConfirmando] = useState(null)
   const [enviando, setEnviando] = useState(false)
@@ -131,14 +131,16 @@ export default function UsuarioDetalle({ usuarioId, onCambio }) {
               Activar cuenta
             </button>
           )}
-          <button
-            type="button"
-            className="boton secundario"
-            disabled={enviando || u.sesiones_vigentes === 0}
-            onClick={() => setConfirmando('cerrar')}
-          >
-            Cerrar todas las sesiones
-          </button>
+          {esAdministrador && (
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={enviando || u.sesiones_vigentes === 0}
+              onClick={() => setConfirmando('cerrar')}
+            >
+              Cerrar todas las sesiones
+            </button>
+          )}
         </div>
 
         {confirmacion && (

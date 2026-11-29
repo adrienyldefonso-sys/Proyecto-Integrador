@@ -15,6 +15,7 @@ class Usuario(AbstractUser):
     class Rol(models.TextChoices):
         AGRONOMO = "AGRONOMO", "Agrónomo"
         AGRICULTOR = "AGRICULTOR", "Agricultor"
+        ADMINISTRADOR_DATOS = "ADMINISTRADOR_DATOS", "Administrador de datos"
 
     id = models.CharField(
         max_length=100,
@@ -57,6 +58,14 @@ class Parcela(models.Model):
     latitud = models.FloatField(null=True, blank=True)
     longitud = models.FloatField(null=True, blank=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
+    # Quién registró la parcela: el agricultor, o el administrador de datos si la asignó
+    creada_por = models.ForeignKey(
+        Usuario,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="parcelas_creadas",
+    )
 
     def __str__(self):
         return f"{self.nombre} ({self.usuario.username})"
@@ -210,3 +219,61 @@ class InicioSesionMovil(models.Model):
 
     def __str__(self):
         return f"Inicio de {self.usuario.username} el {self.fecha:%d/%m/%Y %H:%M}"
+
+
+class BloqueoAcceso(models.Model):
+    """Fallos de inicio de sesión del panel por cuenta. Permite ver y desbloquear las cuentas bloqueadas."""
+
+    id = models.CharField(
+        max_length=100,
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+    usuario = models.CharField(max_length=150, unique=True)
+    fallos = models.PositiveIntegerField(default=0)
+    ultimo_fallo = models.DateTimeField(null=True, blank=True)
+    bloqueado_hasta = models.DateTimeField(null=True, blank=True)
+    ip = models.CharField(max_length=45, blank=True, default="")
+
+    class Meta:
+        ordering = ["-ultimo_fallo"]
+
+    def __str__(self):
+        return f"Bloqueos de {self.usuario}"
+
+
+class Comunicado(models.Model):
+    """Aviso del administrador. La app de cada agricultor lo recibe como notificación."""
+
+    class Alcance(models.TextChoices):
+        TODOS = "TODOS", "Todos los agricultores"
+        ZONA = "ZONA", "Agricultores de una zona"
+
+    id = models.CharField(
+        max_length=100,
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+    titulo = models.CharField(max_length=120)
+    mensaje = models.TextField()
+    alcance = models.CharField(max_length=10, choices=Alcance.choices, default=Alcance.TODOS)
+    latitud = models.FloatField(null=True, blank=True)
+    longitud = models.FloatField(null=True, blank=True)
+    radio_km = models.FloatField(null=True, blank=True)
+    creado = models.DateTimeField(default=timezone.now)
+    activo = models.BooleanField(default=True)
+    creado_por = models.ForeignKey(
+        Usuario,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="comunicados_creados",
+    )
+
+    class Meta:
+        ordering = ["-creado"]
+
+    def __str__(self):
+        return self.titulo

@@ -11,7 +11,7 @@ import Icono from './Icono'
 import Insignia from './Insignia'
 import UsuarioDetalle from './UsuarioDetalle'
 
-export default function Usuarios({ usuarioId, onSeleccionar, onVolver }) {
+export default function Usuarios({ usuarioId, onSeleccionar, onVolver, esAdministrador = false }) {
   const cuentas = useCarga(obtenerUsuarios, [], { refrescoMs: 60000 })
   const [texto, setTexto] = useState('')
   const [filtro, setFiltro] = useState('todos')
@@ -26,6 +26,7 @@ export default function Usuarios({ usuarioId, onSeleccionar, onVolver }) {
     <EncabezadoPagina
       titulo="Usuarios"
       subtitulo="Cuentas de agricultores y su actividad."
+      kicker="Panel del administrador"
       actualizado={cuentas.actualizado}
       onActualizar={cuentas.recargar}
     />
@@ -147,7 +148,12 @@ export default function Usuarios({ usuarioId, onSeleccionar, onVolver }) {
                 <Icono nombre="atras" tamano={16} />
                 Volver a los usuarios
               </button>
-              <UsuarioDetalle key={usuarioId} usuarioId={usuarioId} onCambio={cuentas.recargar} />
+              <UsuarioDetalle
+                key={usuarioId}
+                usuarioId={usuarioId}
+                onCambio={cuentas.recargar}
+                esAdministrador={esAdministrador}
+              />
             </>
           ) : (
             <EstadoVacio icono="persona" titulo="Elige un usuario">

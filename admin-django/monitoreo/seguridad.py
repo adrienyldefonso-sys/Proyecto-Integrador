@@ -1,43 +1,55 @@
 """Autenticación del panel: límite de intentos, rol de acceso y registro de eventos."""
-import hashlib
+from datetime import timedelta
 
-from django.core.cache import cache
+from django.utils import timezone
 
-from .models import EventoAuditoria, Usuario
+from .models import BloqueoAcceso, EventoAuditoria, Usuario
 
-MAX_INTENTOS = 5
-VENTANA_SEGUNDOS = 15 * 60  # los fallos se cuentan durante 15 minutos
-BLOQUEO_SEGUNDOS = 5 * 60   # al quinto fallo, la cuenta queda bloqueada 5 minutos
+MAX_INTENTOS = 3
+VENTANA = timedelta(minutes=15)  # los fallos se cuentan durante 15 minutos
+BLOQUEO = timedelta(minutes=5)   # al tercer fallo, la cuenta queda bloqueada 5 minutos
+
+
+def normalizar_usuario(usuario):
+    return str(usuario).strip().lower()[:150]
 
 
 def ip_del_cliente(request):
     return request.META.get("REMOTE_ADDR", "")[:45]
 
 
-def _clave(usuario):
-    return hashlib.sha256(usuario.strip().lower().encode()).hexdigest()
-
-
 def esta_bloqueado(usuario):
-    return cache.get(f"bloqueo:{_clave(usuario)}") is not None
+    return BloqueoAcceso.objects.filter(
+        usuario=normalizar_usuario(usuario), bloqueado_hasta__gt=timezone.now()
+    ).exists()
 
 
-def registrar_fallo(usuario):
-    clave = f"intentos:{_clave(usuario)}"
-    intentos = cache.get(clave, 0) + 1
-    cache.set(clave, intentos, VENTANA_SEGUNDOS)
-    if intentos >= MAX_INTENTOS:
-        cache.set(f"bloqueo:{_clave(usuario)}", True, BLOQUEO_SEGUNDOS)
-        cache.delete(clave)
+def registrar_fallo(usuario, ip=""):
+    ahora = timezone.now()
+    registro, _ = BloqueoAcceso.objects.get_or_create(usuario=normalizar_usuario(usuario))
+    if registro.ultimo_fallo is None or ahora - registro.ultimo_fallo > VENTANA:
+        registro.fallos = 0
+    registro.fallos += 1
+    registro.ultimo_fallo = ahora
+    registro.ip = ip[:45]
+    if registro.fallos >= MAX_INTENTOS:
+        registro.bloqueado_hasta = ahora + BLOQUEO
+        registro.fallos = 0
+    registro.save()
 
 
 def limpiar_intentos(usuario):
-    cache.delete(f"intentos:{_clave(usuario)}")
-    cache.delete(f"bloqueo:{_clave(usuario)}")
+    BloqueoAcceso.objects.filter(usuario=normalizar_usuario(usuario)).delete()
+
+
+def desbloquear(usuario):
+    """Quita los fallos y el bloqueo de una cuenta. Devuelve cuántos registros borró."""
+    borrados, _ = BloqueoAcceso.objects.filter(usuario=normalizar_usuario(usuario)).delete()
+    return borrados
 
 
 def puede_usar_panel(usuario):
-    """Solo agrónomos y superusuarios. Los agricultores usan la app móvil."""
+    """Solo agrónomos y superusuarios. Los agricultores usan la app; el grupo de datos usa /admin/."""
     return usuario.is_active and (usuario.is_superuser or usuario.rol == Usuario.Rol.AGRONOMO)
 
 

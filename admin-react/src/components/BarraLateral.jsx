@@ -1,15 +1,8 @@
 import { useState } from 'react'
 import { construirRuta } from '../ruta'
+import { LEMA_ROL, SECCIONES_ADMINISTRADOR, SECCIONES_AGRONOMO } from '../roles'
 import Icono from './Icono'
 import Marca from './Marca'
-
-const SECCIONES = [
-  { vista: 'resumen', texto: 'Resumen general', icono: 'resumen' },
-  { vista: 'alertas', texto: 'Alertas y ruta', icono: 'alerta' },
-  { vista: 'parcelas', texto: 'Parcelas', icono: 'parcela' },
-  { vista: 'revisiones', texto: 'Revisiones', icono: 'revisar' },
-  { vista: 'usuarios', texto: 'Usuarios', icono: 'persona' },
-]
 
 function Sesion({ sesion, onSalir }) {
   if (!sesion) return null
@@ -19,7 +12,7 @@ function Sesion({ sesion, onSalir }) {
       <div className="sesion">
         <div className="sesion-datos">
           <p className="sesion-nombre">Sin sesión iniciada</p>
-          <p className="sesion-rol">Entra con tu cuenta de agrónomo</p>
+          <p className="sesion-rol">Entra con tu cuenta</p>
         </div>
         <a className="boton pequeno" href="/admin/login/?next=/admin/" target="_blank" rel="noreferrer">
           Entrar
@@ -35,7 +28,9 @@ function Sesion({ sesion, onSalir }) {
       </span>
       <div className="sesion-datos">
         <p className="sesion-nombre">{sesion.usuario}</p>
-        <p className="sesion-rol">{sesion.es_agronomo ? 'Agrónomo' : 'Sin permisos de agrónomo'}</p>
+        <p className="sesion-rol">
+          {sesion.es_administrador ? 'Administrador' : sesion.es_agronomo ? 'Agrónomo' : 'Sin permisos'}
+        </p>
       </div>
       <button type="button" className="sesion-salir" onClick={onSalir} title="Cerrar sesión" aria-label="Cerrar sesión">
         <Icono nombre="salir" tamano={18} />
@@ -68,15 +63,17 @@ function TemaToggle() {
   )
 }
 
-export default function BarraLateral({ vista, pendientes, sesion, onSalir }) {
+export default function BarraLateral({ vista, rol, pendientes, sesion, onSalir }) {
+  const administrador = rol === 'administrador'
+  const secciones = administrador ? SECCIONES_ADMINISTRADOR : SECCIONES_AGRONOMO
   return (
     <aside className="barra-lateral">
       <div className="marca-lateral">
-        <Marca />
+        <Marca lema={LEMA_ROL[rol]} />
       </div>
 
       <nav className="nav" aria-label="Secciones del panel">
-        {SECCIONES.map((seccion) => {
+        {secciones.map((seccion) => {
           const activa = seccion.vista === vista
           return (
             <a
@@ -98,10 +95,12 @@ export default function BarraLateral({ vista, pendientes, sesion, onSalir }) {
       </nav>
 
       <div className="nav-pie">
-        <a className="nav-secundario" href="/admin/" target="_blank" rel="noreferrer">
-          <Icono nombre="externo" tamano={16} />
-          Administración de Django
-        </a>
+        {administrador && (
+          <a className="nav-secundario" href="/admin/" target="_blank" rel="noreferrer">
+            <Icono nombre="externo" tamano={16} />
+            Administración de Django
+          </a>
+        )}
         <TemaToggle />
         <Sesion sesion={sesion} onSalir={onSalir} />
       </div>

@@ -25,11 +25,17 @@ class GestionUsuariosTests(APITestCase):
         SesionMovil.objects.create(
             usuario=self.agricultor, token_hash="b" * 64, expira=self.ahora - timedelta(days=1)
         )
-        self.client.force_authenticate(self.agronomo)
+        self.administrador = Usuario.objects.create(
+            username="admin", is_superuser=True, is_staff=True
+        )
+        self.client.force_authenticate(self.administrador)
 
-    def test_solo_el_agronomo_ve_la_lista(self):
-        self.client.force_authenticate(self.agricultor)
-        self.assertEqual(self.client.get("/api/usuarios/").status_code, 403)
+    def test_solo_el_administrador_ve_la_lista(self):
+        for cuenta in (self.agricultor, self.agronomo):
+            self.client.force_authenticate(cuenta)
+            self.assertEqual(self.client.get("/api/usuarios/").status_code, 403)
+        self.client.force_authenticate(self.administrador)
+        self.assertEqual(self.client.get("/api/usuarios/").status_code, 200)
 
     def test_lista_solo_agricultores_con_totales(self):
         respuesta = self.client.get("/api/usuarios/")
@@ -70,7 +76,11 @@ class GestionUsuariosTests(APITestCase):
         )
         self.assertEqual(respuesta.status_code, 400)
 
-    def test_cerrar_sesiones_devuelve_cuantas_cerro(self):
+    def test_cerrar_sesiones_solo_lo_hace_el_administrador(self):
+        self.client.force_authenticate(self.agronomo)
+        respuesta = self.client.post(f"/api/usuarios/{self.agricultor.id}/cerrar-sesiones/")
+        self.assertEqual(respuesta.status_code, 403)
+        self.client.force_authenticate(self.administrador)
         respuesta = self.client.post(f"/api/usuarios/{self.agricultor.id}/cerrar-sesiones/")
         self.assertEqual(respuesta.json(), {"cerradas": 2})
         self.assertFalse(SesionMovil.objects.filter(usuario=self.agricultor).exists())

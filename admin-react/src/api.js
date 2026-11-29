@@ -99,6 +99,50 @@ export const cerrarSesionesUsuario = (id) =>
   enviarJson(`/api/usuarios/${encodeURIComponent(id)}/cerrar-sesiones/`, {})
 
 // Inicio de sesión del panel: el servidor limita los intentos y solo acepta agrónomos
-export const iniciarSesion = (usuario, clave) => enviarJson('/api/login/', { usuario, clave })
+export const iniciarSesion = (usuario, clave, como) =>
+  enviarJson('/api/login/', { usuario, clave, como })
 
 export const cerrarSesion = () => enviarJson('/api/logout/', {})
+
+// ---- Funciones del administrador ----
+
+function consultaAuditoria({ accion = '', desde = '', hasta = '' } = {}) {
+  const parametros = new URLSearchParams()
+  if (accion) parametros.set('accion', accion)
+  if (desde) parametros.set('desde', desde)
+  if (hasta) parametros.set('hasta', hasta)
+  const texto = parametros.toString()
+  return texto ? `?${texto}` : ''
+}
+
+export const obtenerResumenAdmin = () => pedir('/api/administracion/resumen/')
+
+export const obtenerBloqueos = () => pedir('/api/administracion/bloqueos/')
+
+export const desbloquearAcceso = (usuario) =>
+  enviarJson(`/api/administracion/bloqueos/${encodeURIComponent(usuario)}/desbloquear/`, {})
+
+export const obtenerAuditoria = (filtros) =>
+  pedir(`/api/administracion/auditoria/${consultaAuditoria(filtros)}`)
+
+export const urlAuditoriaCsv = (filtros) =>
+  `/api/administracion/auditoria.csv${consultaAuditoria(filtros)}`
+
+export const obtenerAgronomos = () => pedir('/api/administracion/agronomos/')
+
+export const cambiarEstadoAgronomo = (id, activo) =>
+  enviarJson(`/api/administracion/agronomos/${encodeURIComponent(id)}/estado/`, { activo })
+
+// Vigilancia de brotes, rendimiento del equipo y comunicados a los agricultores
+export const obtenerBrotes = ({ dias = 14, km = 1, minimo = 2 } = {}) =>
+  pedir(`/api/administracion/brotes/?${new URLSearchParams({ dias, km, minimo })}`)
+
+export const obtenerRendimiento = (dias = 30) =>
+  pedir(`/api/administracion/rendimiento/?${new URLSearchParams({ dias })}`)
+
+export const obtenerComunicados = () => pedir('/api/administracion/comunicados/')
+
+export const crearComunicado = (datos) => enviarJson('/api/administracion/comunicados/', datos)
+
+export const desactivarComunicado = (id) =>
+  enviarJson(`/api/administracion/comunicados/${encodeURIComponent(id)}/desactivar/`, {})

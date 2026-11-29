@@ -8,7 +8,7 @@ export default function AvisoAcceso({ mensaje, onReintentar }) {
       <h2>Acceso restringido</h2>
       <p>{mensaje}</p>
       <ol className="pasos">
-        <li>Inicia sesión con una cuenta de agrónomo (se abre en una pestaña nueva).</li>
+        <li>Inicia sesión con una cuenta autorizada (se abre en una pestaña nueva).</li>
         <li>
           Vuelve a esta pestaña y pulsa <strong>Reintentar</strong>.
         </li>

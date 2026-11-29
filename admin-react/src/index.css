@@ -2922,8 +2922,9 @@ img {
 
 .acceso-form {
   display: grid;
-  gap: 16px;
+  gap: 18px;
   padding: 26px 26px 12px;
+  text-align: left;
 }
 
 .campo {
@@ -2975,6 +2976,26 @@ img {
   padding: 0 26px 22px;
   font-size: 0.85rem;
   color: var(--texto-suave);
+  text-align: center;
+}
+
+/* Selector de rol: dos opciones del mismo ancho, con la descripción debajo */
+.acceso-como {
+  display: flex;
+  width: 100%;
+  padding: 4px;
+}
+.acceso-como .segmento-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.92rem;
+}
+.acceso-ayuda {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--texto-suave);
 }
 
 button.sesion-salir {
@@ -2983,3 +3004,314 @@ button.sesion-salir {
   cursor: pointer;
 }
 
+/* Campo de contraseña con botón para mostrar u ocultar */
+.clave-caja {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.clave-caja input {
+  width: 100%;
+  padding-right: 48px;
+}
+.ver-clave {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.ver-clave:hover,
+.ver-clave[aria-pressed='true'] {
+  opacity: 1;
+}
+.ver-clave:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Panel del administrador */
+.admin-grid-dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.admin-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  margin-top: 18px;
+}
+.admin-grid-dos .admin-bloque {
+  margin-top: 0;
+}
+.admin-bloque-ancho {
+  margin-top: 18px;
+}
+.admin-cabecera-bloque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.admin-filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.admin-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+}
+.admin-evento {
+  min-width: 0;
+}
+.admin-evento-derecha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.admin-aviso {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.admin-aviso.ok {
+  background: rgba(60, 160, 90, 0.15);
+}
+.admin-aviso.error {
+  background: rgba(200, 60, 60, 0.15);
+}
+
+/* ===== Administración: brotes, rendimiento y comunicados ===== */
+.campo select,
+.campo textarea {
+  width: 100%;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+.campo select {
+  min-height: 46px;
+  padding: 0 12px;
+}
+.campo textarea {
+  padding: 12px 14px;
+  resize: vertical;
+}
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--verde);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--verde) 22%, transparent);
+}
+.campo-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+.campo-ayuda {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+.aviso-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--alta-fondo);
+  color: var(--alta-texto);
+  font-size: 0.9rem;
+}
+.aviso-exito {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ok-fondo);
+  color: var(--ok-texto);
+  font-size: 0.9rem;
+}
+.comunicado-form {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.comunicado-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.comunicado-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+}
+.comunicado-item.inactivo {
+  opacity: 0.6;
+}
+.comunicado-item p {
+  margin: 0;
+}
+.mapa-brotes-caja {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.mapa-brotes {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: var(--neutro-fondo);
+}
+.mapa-brotes-caja figcaption {
+  font-size: 0.8rem;
+}
+.foco-lista {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.foco-tarjeta {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+}
+.foco-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.foco-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--texto-suave);
+}
+.foco-parcelas {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+}
+.grafico-barras {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.barra-fila {
+  display: grid;
+  grid-template-columns: minmax(90px, 150px) 1fr 36px;
+  align-items: center;
+  gap: 10px;
+}
+.barra-etiqueta {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barra-pista {
+  display: flex;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--neutro-fondo);
+  overflow: hidden;
+}
+.barra-tramo {
+  height: 100%;
+}
+.barra-valor {
+  text-align: right;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.leyenda-grafico {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.leyenda-grafico.leyenda-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.punto-color {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.grafico-dona {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+.dona-total {
+  font-size: 22px;
+  font-weight: 700;
+  fill: var(--texto);
+}
+.dona-etiqueta {
+  font-size: 11px;
+  fill: var(--texto-suave);
+}
+.tiempos-agronomos {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+.tiempos-agronomos li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}

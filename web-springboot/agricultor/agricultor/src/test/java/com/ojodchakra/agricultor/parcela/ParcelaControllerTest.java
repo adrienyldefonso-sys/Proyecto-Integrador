@@ -1,5 +1,7 @@
 package com.ojodchakra.agricultor.parcela;
 
+import com.ojodchakra.agricultor.autenticacion.AuthServicio;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -43,6 +45,16 @@ class ParcelaControllerTest {
     @MockitoBean
     private ParcelaServicio servicio;
 
+    // El controlador valida el token del dueño. Aquí se simula una sesión válida;
+    // la validación real se prueba en las pruebas de autenticación.
+    @MockitoBean
+    private AuthServicio autenticacion;
+
+    @BeforeEach
+    void sesionValida() {
+        when(autenticacion.esDelUsuario(any(), any())).thenReturn(true);
+    }
+
     private Parcela parcela(String id, String nombre) {
         return new Parcela(id, "usuario-1", nombre, "Papa", "Chosica",
                 -11.93, -76.7, LocalDateTime.of(2026, 11, 1, 10, 0));
@@ -50,10 +62,11 @@ class ParcelaControllerTest {
 
     @Test
     void listaLasParcelasEnElOrdenDelRepositorio() throws Exception {
-        when(repositorio.findAllByOrderByNombreAsc())
+        // El listado es por dueño: solo llegan las parcelas de usuario-1, ordenadas por nombre.
+        when(repositorio.findAllByUsuarioIdOrderByNombreAsc("usuario-1"))
                 .thenReturn(List.of(parcela("a1", "Chacra Los Andes"), parcela("b2", "Finca Sol Naciente")));
 
-        mockMvc.perform(get("/api/parcelas").header("X-Api-Key", CLAVE))
+        mockMvc.perform(get("/api/parcelas").param("usuarioId", "usuario-1").header("X-Api-Key", CLAVE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].nombre").value("Chacra Los Andes"))

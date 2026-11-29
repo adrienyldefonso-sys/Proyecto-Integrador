@@ -114,6 +114,41 @@ class ClienteApiHttp(
         }
     }
 
+    override suspend fun obtenerComunicados(): List<ComunicadoRemoto>? = withContext(Dispatchers.IO) {
+        val usuario = usuarioId() ?: return@withContext null
+        val url = urlBase + "/api/comunicados?usuarioId=" + URLEncoder.encode(usuario, "UTF-8")
+        val conexion = try {
+            URL(url).openConnection() as HttpURLConnection
+        } catch (e: IOException) {
+            return@withContext null
+        }
+        try {
+            conexion.requestMethod = "GET"
+            conexion.connectTimeout = 5_000
+            conexion.readTimeout = 20_000
+            conexion.setRequestProperty("X-Api-Key", claveApi)
+            conexion.setRequestProperty("Accept", "application/json")
+            autorizar(conexion)
+            if (conexion.responseCode !in 200..299) return@withContext null
+
+            val cuerpo = conexion.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val lista = JSONArray(cuerpo)
+            (0 until lista.length()).map { indice ->
+                val fila = lista.getJSONObject(indice)
+                ComunicadoRemoto(
+                    id = fila.getString("id"),
+                    titulo = fila.getString("titulo"),
+                    mensaje = fila.getString("mensaje"),
+                    creado = instanteEnMilisegundos(fila.optString("creado"))
+                )
+            }
+        } catch (e: Exception) {
+            null
+        } finally {
+            conexion.disconnect()
+        }
+    }
+
     /** Con sesión iniciada, el servidor sabe quién pide la información. */
     private fun autorizar(conexion: HttpURLConnection) {
         token()?.let { conexion.setRequestProperty("Authorization", "Bearer $it") }

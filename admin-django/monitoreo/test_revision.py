@@ -44,7 +44,7 @@ class RevisionAgronomoTests(APITestCase):
 
         self.assertEqual(respuesta.status_code, 200)
         ids = [fila["id"] for fila in respuesta.data]
-        self.assertEqual(ids, [self.diagnostico.id])
+        self.assertEqual(ids, [str(self.diagnostico.id)])
         self.assertEqual(respuesta.data[0]["parcela_nombre"], "Finca Norte")
         self.assertEqual(respuesta.data[0]["estado_revision"], "SOLICITADA")
 
@@ -60,7 +60,7 @@ class RevisionAgronomoTests(APITestCase):
         self.assertEqual(self.diagnostico.estado_revision, E.CONFIRMADA)
         self.assertEqual(self.diagnostico.etiqueta_validada, TIZON_TARDIO)
         self.assertEqual(self.diagnostico.observacion_agronomo, "Se ve bien.")
-        self.assertEqual(self.diagnostico.revisado_por, self.agronomo)
+        self.assertEqual(self.diagnostico.revisado_por_id, str(self.agronomo.id))
         self.assertTrue(
             EventoAuditoria.objects.filter(accion="REVISION_AGRONOMO", entidad_id=self.diagnostico.id).exists()
         )

@@ -1,5 +1,14 @@
 from django.urls import path
 from . import views
+from .views_administracion import (
+    AgronomoEstadoView,
+    AgronomosListView,
+    AuditoriaCsvView,
+    AuditoriaListView,
+    BloqueoDesbloquearView,
+    BloqueosListView,
+    ResumenAdminView,
+)
 from .views_alertas import AlertasView
 from .views_auth import LoginView, LogoutView
 from .views_metricas import MetricasView
@@ -10,6 +19,13 @@ from .views_usuarios import (
     UsuarioEstadoView,
     UsuariosListView,
 )
+from .views_vigilancia import (
+    BrotesView,
+    ComunicadoDesactivarView,
+    ComunicadosView,
+    RendimientoView,
+)
+
 urlpatterns = [
     path("parcelas/", views.ParcelaListView.as_view(), name="parcelas"),
     path(
@@ -35,5 +51,29 @@ urlpatterns = [
         "usuarios/<str:usuario_id>/cerrar-sesiones/",
         UsuarioCerrarSesionesView.as_view(),
         name="usuario-cerrar-sesiones",
+    ),
+    # Funciones del administrador
+    path("administracion/resumen/", ResumenAdminView.as_view(), name="admin-resumen"),
+    path("administracion/bloqueos/", BloqueosListView.as_view(), name="admin-bloqueos"),
+    path(
+        "administracion/bloqueos/<str:usuario>/desbloquear/",
+        BloqueoDesbloquearView.as_view(),
+        name="admin-desbloquear",
+    ),
+    path("administracion/auditoria/", AuditoriaListView.as_view(), name="admin-auditoria"),
+    path("administracion/auditoria.csv", AuditoriaCsvView.as_view(), name="admin-auditoria-csv"),
+    path("administracion/agronomos/", AgronomosListView.as_view(), name="admin-agronomos"),
+    path(
+        "administracion/agronomos/<str:usuario_id>/estado/",
+        AgronomoEstadoView.as_view(),
+        name="admin-agronomo-estado",
+    ),
+    path("administracion/brotes/", BrotesView.as_view(), name="admin-brotes"),
+    path("administracion/rendimiento/", RendimientoView.as_view(), name="admin-rendimiento"),
+    path("administracion/comunicados/", ComunicadosView.as_view(), name="admin-comunicados"),
+    path(
+        "administracion/comunicados/<str:comunicado_id>/desactivar/",
+        ComunicadoDesactivarView.as_view(),
+        name="admin-comunicado-desactivar",
     ),
 ]

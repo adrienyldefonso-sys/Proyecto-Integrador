@@ -2,64 +2,78 @@
 
 ## Conceptos
 
-- **Autenticación:** verificar quién es el usuario. Se hace con usuario y contraseña. La app móvil recibe un token; el panel web usa una sesión con cookie.
+- **Autenticación:** verificar quién es el usuario. Se hace con usuario y contraseña. La app móvil recibe un token; el panel web y `/admin/` usan una sesión con cookie.
 - **Autorización:** decidir qué puede hacer ese usuario. Se revisa el rol y, además, que el recurso pertenezca a quien lo pide.
 
 ## Roles
 
 | Rol | Dónde trabaja | Cómo entra |
 |---|---|---|
-| Agricultor | App móvil | Usuario y contraseña en la app. Recibe un token de 30 días. |
-| Agrónomo | Panel web | Formulario de acceso del panel. Sesión con cookie. |
-| Administrador | Panel web y Django admin | Igual que el agrónomo. Es superusuario. |
+| Agricultor | App móvil (API Spring) | Usuario y contraseña en la app. Recibe un token de 30 días. |
+| Agrónomo | Panel React (API Django) | Formulario de acceso del panel. Sesión con cookie. |
+| Administrador de datos | `/admin/` de Django (grupo "Administrador de datos") | Rol "Administrador de datos", casilla de staff y en el grupo. No entra al panel React. |
+| Administrador | Panel React y `/admin/` | Superusuario. |
 
 ## Matriz de permisos
 
-| Acción | Agricultor | Agrónomo | Administrador |
-|---|:---:|:---:|:---:|
-| Registrar parcelas y diagnósticos desde la app | Sí (solo propios) | No | No |
-| Ver sus parcelas en la app | Sí (solo propias) | No | No |
-| Pedir revisión de un diagnóstico | Sí (solo propios) | No | No |
-| Entrar al panel web | No (403) | Sí | Sí |
-| Ver alertas, ruta, parcelas e historial | No | Sí | Sí |
-| Confirmar o corregir un diagnóstico | No | Sí | Sí |
-| Ver usuarios y su actividad | No | Sí | Sí |
-| Activar o desactivar una cuenta de agricultor | No | Sí | Sí |
-| Cerrar las sesiones móviles de un agricultor | No | Sí | Sí |
-| Entrar al Django admin | No | Solo si tiene la casilla de administración | Sí |
-| Consultar el registro de auditoría | No | No | Sí |
-| Configurar el sistema y los roles | No | No | Sí |
+| Acción | Agricultor | Agrónomo | Admin. de datos | Administrador |
+|---|:---:|:---:|:---:|:---:|
+| Registrar parcelas y diagnósticos desde la app | Sí (solo propios) | No | No | No |
+| Ver sus parcelas en la app (incluidas las asignadas) | Sí | No | No | No |
+| Pedir revisión de un diagnóstico | Sí (solo propios) | No | No | No |
+| Entrar al panel React | No (403) | Sí (su panel) | No (403) | Sí (su apartado) |
+| Ver alertas, ruta, parcelas e historial | No | Sí | No | No |
+| Confirmar o corregir la revisión de un diagnóstico | No | Sí | No | No |
+| Crear parcelas y asignarlas a un agricultor | No | No | Sí (en `/admin/`) | Sí |
+| Editar parcelas | No | No | Sí (en `/admin/`) | Sí |
+| Corregir datos de un diagnóstico (no la revisión) | No | No | Sí (en `/admin/`) | Sí |
+| Borrar parcelas o diagnósticos | No | No | No | Sí |
+| Ver agricultores (solo lectura) | No | No | Sí (en `/admin/`) | Sí (en Usuarios) |
+| Activar o desactivar una cuenta de agricultor | No | No | No | Sí |
+| Cerrar las sesiones móviles de un agricultor | No | No | No | Sí |
+| Ver cuentas bloqueadas y desbloquearlas | No | No | No | Sí |
+| Consultar y exportar la auditoría de accesos | No | No | No | Sí |
+| Activar o desactivar agrónomos | No | No | No | Sí |
+| Ver el resumen de calidad de los datos | No | No | No | Sí |
+| Ver los focos de tizón por zona (vigilancia de brotes) | No | No | No | Sí |
+| Ver el rendimiento del equipo de agrónomos | No | No | No | Sí |
+| Crear, listar y desactivar comunicados a agricultores | No | No | No | Sí |
+| Recibir comunicados como notificación en la app | Sí (si llega a su zona o a todos) | No | No | No |
+| Cambiar roles y crear superusuarios | No | No | No | Sí (en `/admin/`) |
 
 ## Reglas de seguridad
 
-1. **Solo agrónomos y superusuarios entran al panel.** Un agricultor con la contraseña correcta recibe 403 y el intento queda registrado como `LOGIN_RECHAZADO`.
-2. **Un agricultor nunca es staff.** Al guardar la cuenta, Django fuerza `is_staff=False`, así no puede entrar al Django admin.
-3. **Límite de intentos.** Cinco contraseñas incorrectas seguidas bloquean el usuario durante 5 minutos (respuesta 429). Un acceso correcto reinicia el conteo.
-4. **Cookies de sesión seguras.** La cookie de sesión no es accesible desde JavaScript (`HttpOnly`) y tiene `SameSite=Lax`. Expira a las 8 horas o al cerrar el navegador.
-5. **Protección CSRF.** El login y todos los cambios exigen el token CSRF.
-6. **Permisos por objeto.** En la API móvil, cada consulta de parcelas o revisiones exige el token del dueño. Una parcela ajena responde 404, igual que una inexistente, para no revelar que existe.
-7. **Tokens de cuentas desactivadas.** Si el agricultor está desactivado, su token deja de funcionar aunque no haya vencido.
-8. **Auditoría.** Se registran en `EventoAuditoria`, con usuario, fecha, IP y origen: inicios de sesión correctos, fallidos, rechazados y bloqueados, cierres de sesión, y cambios sobre cuentas.
+1. **Cada rol tiene su apartado.** El agrónomo ve Resumen, Alertas, Parcelas y Revisiones. El administrador ve su sección Administración y Usuarios, y no las pantallas del agrónomo. Cada endpoint exige su rol: el superusuario no pasa las verificaciones del agrónomo. Un agricultor con la contraseña correcta recibe 403 y el intento queda registrado como `LOGIN_RECHAZADO`. El administrador de datos también recibe 403.
+2. **`/admin/` es solo para superusuarios y para el grupo "Administrador de datos".** El agrónomo no entra aunque tenga la casilla de staff: el acceso lo decide el grupo, no la casilla.
+3. **Un agricultor nunca es staff.** Al guardar la cuenta, Django fuerza `is_staff=False`.
+4. **Límite de intentos.** Tres contraseñas incorrectas seguidas bloquean la cuenta 5 minutos (respuesta 429). El bloqueo se guarda en la base de datos, así el administrador puede verlo y liberarlo. Un acceso correcto reinicia el conteo.
+5. **Cookies de sesión seguras.** La cookie de sesión no es accesible desde JavaScript (`HttpOnly`) y tiene `SameSite=Lax`. Expira a las 8 horas o al cerrar el navegador.
+6. **Protección CSRF.** El login y todos los cambios exigen el token CSRF.
+7. **Permisos por objeto.** En la API móvil, cada consulta de parcelas o revisiones exige el token del dueño. Una parcela ajena responde 404, igual que una inexistente.
+8. **Tokens de cuentas desactivadas.** Si el agricultor está desactivado, su token deja de funcionar aunque no haya vencido. Lo mismo pasa con la sesión de un agrónomo desactivado.
+9. **El administrador de datos no revisa diagnósticos.** En `/admin/` no puede tocar la revisión, la etiqueta validada ni la observación del agrónomo.
+10. **Auditoría.** Cada acción sensible queda en `EventoAuditoria` con usuario, fecha, IP y origen: accesos (correctos, fallidos, rechazados y bloqueados), cierres de sesión, cambios de cuentas, desbloqueos, cambios de agrónomos, y altas o ediciones de parcelas y diagnósticos desde `/admin/`.
+11. **CSV sin fórmulas.** Las exportaciones escapan las celdas que empiezan con `=`, `+`, `-` o `@` para que Excel no las ejecute.
+12. **Parcelas asignadas.** Una parcela creada por el administrador pertenece al agricultor (campo `usuario`) y guarda quién la creó (campo `creada_por`). El agricultor la ve como suya, pero no puede editarla si fue asignada desde el panel de datos (pendiente de implementar en la app Android).
+
+13. **Comunicados.** El administrador los crea para todos los agricultores o para una zona (centro y radio). La app los descarga en cada sincronización de fondo, con conexión, y muestra como notificación solo los que no ha visto. La primera sincronización marca los existentes como vistos, para no notificar avisos antiguos. Si el usuario no concede el permiso de notificaciones (Android 13 y superior), la app sigue sincronizando sin mostrarlas.
 
 ## Códigos de respuesta
 
+- **400:** datos mal escritos (por ejemplo, una fecha que no sigue AAAA-MM-DD).
 - **401:** usuario o contraseña incorrectos, o token no válido.
 - **403:** la cuenta no tiene el rol necesario para la acción.
-- **404:** el recurso no existe o pertenece a otro usuario.
+- **404:** el recurso no existe, pertenece a otro usuario o no tiene bloqueos que quitar.
 - **429:** demasiados intentos de inicio de sesión.
 
 ## Pruebas
 
-- Django: `python manage.py test monitoreo.test_seguridad`
-  - Login de agrónomo correcto y registrado con IP.
-  - Agricultor rechazado aunque la contraseña sea correcta.
-  - Clave incorrecta (401) y bloqueo tras cinco fallos (429).
-  - El acceso correcto reinicia el conteo.
-  - Cookie `HttpOnly` y `SameSite=Lax`.
-  - El login exige token CSRF.
-  - Logout cierra la sesión.
-  - Cuenta desactivada pierde la sesión.
-  - Agricultor sin acceso al panel (403) en alertas, usuarios y métricas.
-  - Agricultor nunca queda como staff.
-  - Cambios sobre cuentas quedan auditados.
-- Spring: la verificación de parcelas por dueño y de tokens desactivados aún no tiene pruebas automáticas. Pendiente antes de la entrega.
+- Django: `python manage.py test monitoreo`
+  - `test_seguridad`: login correcto y registrado con IP, agricultor rechazado, clave incorrecta (401), bloqueo tras tres fallos (429), reinicio del conteo, cookie `HttpOnly` y `SameSite=Lax`, CSRF, logout y pérdida de sesión al desactivar.
+  - `test_administracion`: solo el administrador ve el resumen, bloqueos listados y desbloqueados, auditoría filtrada y exportada, fechas mal escritas (400), agrónomos desactivables sin tocarse a sí mismo, y acceso a `/admin/` solo para el grupo de datos y el superusuario.
+  - `test_usuarios_api`: lista de agricultores y cierre de sesiones móviles solo para el administrador.
+  - `test_roles`: cada rol solo llega a sus endpoints y la sesión indica el rol correcto.
+  - `tests.py`: el superusuario recibe 403 en las consultas del agrónomo.
+  - `test_vigilancia`: distancia en km, agrupación de focos por cercanía y tizón, endpoints de brotes, rendimiento y comunicados, validación de datos y permisos (solo administrador).
+- Spring: `ComunicadoServicioTest` (alcance a todos o por zona, y distancia).
+- React: `npm test` (incluye `ruta.administracion.test.js`, `graficos.test.js` y `mapa.test.js`) y `npm run build`.

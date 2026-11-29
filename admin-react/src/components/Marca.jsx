@@ -1,6 +1,6 @@
 import Logo from './Logo'
 
-export default function Marca({ tamano = 40 }) {
+export default function Marca({ tamano = 40, lema = 'Panel del agrónomo' }) {
   return (
     <span className="marca">
       <span className="marca-logo">
@@ -12,7 +12,7 @@ export default function Marca({ tamano = 40 }) {
           <span className="marca-d">D</span>
           <span>CHAKRA</span>
         </span>
-        <span className="marca-lema">Panel del agrónomo</span>
+        <span className="marca-lema">{lema}</span>
       </span>
     </span>
   )

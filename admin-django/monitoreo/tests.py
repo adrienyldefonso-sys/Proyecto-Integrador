@@ -138,8 +138,8 @@ class HistorialParcelaTests(APITestCase):
         r = self.client.get(reverse("parcelas"))
         self.assertEqual(r.status_code, 403)
 
-    def test_superusuario_puede_consultar(self):
+    def test_superusuario_no_usa_el_panel_del_agronomo(self):
         admin = Usuario.objects.create_superuser(username="root", password="x")
         self.client.force_authenticate(admin)
         r = self.client.get(self._url(self.parcela))
-        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.status_code, 403)

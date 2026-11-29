@@ -67,7 +67,6 @@ class SesionView(APIView):
         return Response({
             "autenticado": autenticado,
             "usuario": usuario.username if autenticado else None,
-            "es_agronomo": autenticado and (
-                usuario.is_superuser or getattr(usuario, "rol", "") == "AGRONOMO"
-            ),
+            "es_agronomo": autenticado and getattr(usuario, "rol", "") == "AGRONOMO",
+            "es_administrador": autenticado and usuario.is_superuser,
         })
