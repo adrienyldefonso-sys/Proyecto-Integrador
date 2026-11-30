@@ -22,11 +22,19 @@ class SincronizadorTest {
     ) : SincronizacionDao {
         val parcelasMarcadas = mutableListOf<String>()
         val diagnosticosMarcados = mutableListOf<String>()
+        val revisionesAplicadas = mutableListOf<String>()
 
         override suspend fun parcelasPendientes(): List<Parcela> = parcelas
         override suspend fun diagnosticosPendientes(): List<Diagnostico> = diagnosticos
         override suspend fun marcarParcelaSincronizada(id: String) { parcelasMarcadas += id }
         override suspend fun marcarDiagnosticoSincronizado(id: String) { diagnosticosMarcados += id }
+        override suspend fun aplicarRevision(
+            id: String,
+            estado: String,
+            etiqueta: String?,
+            observacion: String?,
+            fecha: Long?
+        ) { revisionesAplicadas += id }
         override fun contarParcelasPendientes(usuarioId: String): Flow<Int> = flowOf(parcelas.size)
         override fun contarDiagnosticosPendientes(usuarioId: String): Flow<Int> = flowOf(diagnosticos.size)
     }
