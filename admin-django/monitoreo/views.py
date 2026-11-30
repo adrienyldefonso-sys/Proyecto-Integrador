@@ -4,6 +4,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from rest_framework import filters
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
@@ -28,6 +29,9 @@ def _limite(texto, nombre, final):
 class ParcelaListView(ListAPIView):
     serializer_class = ParcelaSerializer
     permission_classes = [EsAgronomo]
+    # Búsqueda del lado del servidor: /api/parcelas/?search=papa
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["nombre", "cultivo", "referencia", "usuario__username", "usuario__first_name", "usuario__last_name"]
 
     def get_queryset(self):
         return (
