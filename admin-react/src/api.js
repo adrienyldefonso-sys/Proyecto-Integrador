@@ -142,7 +142,37 @@ export const obtenerRendimiento = (dias = 30) =>
 
 export const obtenerComunicados = () => pedir('/api/administracion/comunicados/')
 
+// Parcelas con ubicación de todos los agricultores, para el mapa de zonas
+export const obtenerParcelasMapa = () => pedir('/api/administracion/parcelas/')
+
 export const crearComunicado = (datos) => enviarJson('/api/administracion/comunicados/', datos)
 
 export const desactivarComunicado = (id) =>
   enviarJson(`/api/administracion/comunicados/${encodeURIComponent(id)}/desactivar/`, {})
+
+// Borra un recurso de la API (DELETE). Una respuesta correcta no trae cuerpo.
+async function borrar(ruta) {
+  let respuesta
+  try {
+    respuesta = await fetch(ruta, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-CSRFToken': obtenerCookie('csrftoken') },
+    })
+  } catch {
+    throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa que Django esté corriendo.')
+  }
+  if (!respuesta.ok) {
+    let mensaje = 'No se pudo borrar.'
+    try {
+      const cuerpo = await respuesta.json()
+      if (typeof cuerpo.detail === 'string') mensaje = cuerpo.detail
+    } catch {
+      // La respuesta no era JSON: se deja el mensaje general
+    }
+    throw new ErrorApi(respuesta.status, mensaje)
+  }
+}
+
+export const eliminarComunicado = (id) => borrar(`/api/administracion/comunicados/${encodeURIComponent(id)}/`)
+

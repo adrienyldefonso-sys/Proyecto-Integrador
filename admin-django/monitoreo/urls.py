@@ -21,8 +21,10 @@ from .views_usuarios import (
 )
 from .views_vigilancia import (
     BrotesView,
+    ComunicadoBorrarView,
     ComunicadoDesactivarView,
     ComunicadosView,
+    ParcelasMapaView,
     RendimientoView,
 )
 
@@ -70,10 +72,16 @@ urlpatterns = [
     ),
     path("administracion/brotes/", BrotesView.as_view(), name="admin-brotes"),
     path("administracion/rendimiento/", RendimientoView.as_view(), name="admin-rendimiento"),
+    path("administracion/parcelas/", ParcelasMapaView.as_view(), name="admin-parcelas"),
     path("administracion/comunicados/", ComunicadosView.as_view(), name="admin-comunicados"),
     path(
         "administracion/comunicados/<str:comunicado_id>/desactivar/",
         ComunicadoDesactivarView.as_view(),
         name="admin-comunicado-desactivar",
+    ),
+    path(
+        "administracion/comunicados/<str:comunicado_id>/",
+        ComunicadoBorrarView.as_view(),
+        name="admin-comunicado-borrar",
     ),
 ]

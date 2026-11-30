@@ -1,9 +1,10 @@
-import { COLOR_MAPA, proyectar } from '../mapa'
+import { useMemo } from 'react'
 import { formatearFecha } from '../formato'
 import ErrorCarga from './ErrorCarga'
 import EstadoVacio from './EstadoVacio'
 import Esqueleto from './Esqueleto'
 import Insignia from './Insignia'
+import MapaLeaflet from './MapaLeaflet'
 
 const OPCIONES_DIAS = [
   [7, '7 días'],
@@ -15,10 +16,28 @@ const OPCIONES_KM = [
   [1, '1 km'],
   [2, '2 km'],
 ]
+const CLASE_NIVEL = { ALTA: 'mapa-nivel-alta', MEDIA: 'mapa-nivel-media' }
+const LEYENDA_NIVELES = [
+  { color: 'var(--alta)', nombre: 'Nivel alto', detalle: 'Foco con muchas parcelas con tizón juntas' },
+  { color: 'var(--media)', nombre: 'Nivel medio', detalle: 'Foco con pocas parcelas con tizón juntas' },
+  { color: 'var(--neutro)', nombre: 'Sin foco', detalle: 'Parcela con tizón, sin otra parcela cerca' },
+]
 
 export default function VigilanciaBrotes({ brotes, filtros, onFiltros }) {
   const { datos, error, cargando, recargar } = brotes
-  const puntos = datos ? proyectar(datos.puntos) : []
+
+  const marcadores = useMemo(() => {
+    if (!datos) return []
+    // El nivel de cada foco se busca por su número (id), que es el que trae cada parcela
+    const nivelDeFoco = new Map(datos.focos.map((foco) => [foco.id, foco.nivel]))
+    return datos.puntos.map((punto) => ({
+      id: punto.id,
+      latitud: punto.latitud,
+      longitud: punto.longitud,
+      clase: CLASE_NIVEL[nivelDeFoco.get(punto.foco)] ?? 'mapa-nivel-sin',
+      titulo: `${punto.nombre} · ${formatearFecha(punto.fecha)}`,
+    }))
+  }, [datos])
 
   return (
     <section className="tarjeta-panel admin-bloque admin-bloque-ancho" aria-labelledby="titulo-brotes">
@@ -60,7 +79,7 @@ export default function VigilanciaBrotes({ brotes, filtros, onFiltros }) {
       {error ? (
         <ErrorCarga error={error} titulo="No se pudieron cargar los brotes" onReintentar={recargar} />
       ) : cargando || !datos ? (
-        <Esqueleto alto="260px" radio="14px" />
+        <Esqueleto alto="360px" radio="14px" />
       ) : (
         <>
           <section className="kpis" aria-label="Resumen de brotes">
@@ -86,30 +105,28 @@ export default function VigilanciaBrotes({ brotes, filtros, onFiltros }) {
 
           <div className="admin-grid-dos">
             <figure className="mapa-brotes-caja">
-              {puntos.length === 0 ? (
+              {marcadores.length === 0 ? (
                 <EstadoVacio icono="parcela" titulo="Sin detecciones en este periodo">
                   Cuando los agricultores reporten tizón con ubicación, aparecerán aquí.
                 </EstadoVacio>
               ) : (
                 <>
-                  <svg viewBox="0 0 360 260" className="mapa-brotes" role="img" aria-label={`Mapa de ${puntos.length} parcelas con tizón`}>
-                    {puntos.map((punto) => (
-                      <circle
-                        key={punto.id}
-                        cx={punto.x}
-                        cy={punto.y}
-                        r="8"
-                        style={{ fill: punto.foco ? COLOR_MAPA[datos.focos[punto.foco - 1].nivel] : COLOR_MAPA.SIN_FOCO }}
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                      >
-                        <title>{`${punto.nombre} · ${formatearFecha(punto.fecha)}`}</title>
-                      </circle>
-                    ))}
-                  </svg>
-                  <figcaption className="muted">
-                    Naranja: foco de nivel alto. Amarillo: nivel medio. Gris: parcela sin foco.
-                  </figcaption>
+                  <MapaLeaflet marcadores={marcadores} />
+                  <div className="mapa-leyenda">
+                    <p className="mapa-leyenda-titulo">Qué significa cada color</p>
+                    <ul className="mapa-leyenda-lista">
+                      {LEYENDA_NIVELES.map((item) => (
+                        <li key={item.nombre}>
+                          <span className="punto-color" style={{ background: item.color }} aria-hidden="true" />
+                          <strong>{item.nombre}</strong>
+                          <span className="muted"> · {item.detalle}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mapa-leyenda-nota">
+                      Cada punto es una parcela con tizón. Pasa el cursor sobre un punto para ver su nombre y fecha.
+                    </p>
+                  </div>
                 </>
               )}
             </figure>
@@ -130,9 +147,7 @@ export default function VigilanciaBrotes({ brotes, filtros, onFiltros }) {
                   <article key={foco.id} className="foco-tarjeta">
                     <div className="foco-cabecera">
                       <strong>Foco {foco.id} · {foco.parcelas} parcelas</strong>
-                      <Insignia tono={foco.nivel === 'ALTA' ? 'alta' : 'media'}>
-                        {foco.nivel === 'ALTA' ? 'Nivel alto' : 'Nivel medio'}
-                      </Insignia>
+                      <Insignia tono={foco.nivel === 'ALTA' ? 'alta' : 'media'} texto={foco.nivel === 'ALTA' ? 'Nivel alto' : 'Nivel medio'} />
                     </div>
                     <p className="foco-datos">
                       <span>{foco.detecciones} detecciones</span>

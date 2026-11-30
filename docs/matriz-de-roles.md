@@ -38,6 +38,7 @@
 | Ver los focos de tizón por zona (vigilancia de brotes) | No | No | No | Sí |
 | Ver el rendimiento del equipo de agrónomos | No | No | No | Sí |
 | Crear, listar y desactivar comunicados a agricultores | No | No | No | Sí |
+| Ver el mapa de parcelas de todos los agricultores para elegir la zona de un comunicado | No | No | No | Sí |
 | Recibir comunicados como notificación en la app | Sí (si llega a su zona o a todos) | No | No | No |
 | Cambiar roles y crear superusuarios | No | No | No | Sí (en `/admin/`) |
 
@@ -54,7 +55,7 @@
 9. **El administrador de datos no revisa diagnósticos.** En `/admin/` no puede tocar la revisión, la etiqueta validada ni la observación del agrónomo.
 10. **Auditoría.** Cada acción sensible queda en `EventoAuditoria` con usuario, fecha, IP y origen: accesos (correctos, fallidos, rechazados y bloqueados), cierres de sesión, cambios de cuentas, desbloqueos, cambios de agrónomos, y altas o ediciones de parcelas y diagnósticos desde `/admin/`.
 11. **CSV sin fórmulas.** Las exportaciones escapan las celdas que empiezan con `=`, `+`, `-` o `@` para que Excel no las ejecute.
-12. **Parcelas asignadas.** Una parcela creada por el administrador pertenece al agricultor (campo `usuario`) y guarda quién la creó (campo `creada_por`). El agricultor la ve como suya, pero no puede editarla si fue asignada desde el panel de datos (pendiente de implementar en la app Android).
+12. **Parcelas asignadas.** Una parcela creada por el administrador de datos pertenece al agricultor (campo `usuario`) y guarda quién la creó (campo `creada_por`). El agricultor la ve como suya en la app. La app no tiene pantalla para editar parcelas (solo consulta y registra), y la API de Spring tampoco expone edición ni borrado. Por eso no hay nada que bloquear: los cambios de una parcela se hacen en `/admin/`, con permisos del administrador de datos.
 
 13. **Comunicados.** El administrador los crea para todos los agricultores o para una zona (centro y radio). La app los descarga en cada sincronización de fondo, con conexión, y muestra como notificación solo los que no ha visto. La primera sincronización marca los existentes como vistos, para no notificar avisos antiguos. Si el usuario no concede el permiso de notificaciones (Android 13 y superior), la app sigue sincronizando sin mostrarlas.
 

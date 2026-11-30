@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .brotes import PLAGA_TIZON, construir_respuesta
-from .models import Comunicado, Diagnostico, Usuario
+from .models import Comunicado, Diagnostico, Parcela, Usuario
 from .permisos import EsAdministrador
 from .seguridad import registrar_accion
 
@@ -240,3 +240,43 @@ class ComunicadoDesactivarView(APIView):
         comunicado.save(update_fields=["activo"])
         registrar_accion(request, "COMUNICADO_DESACTIVADO", "comunicado", comunicado.pk, comunicado.titulo)
         return Response(_comunicado_json(comunicado))
+
+
+class ComunicadoBorrarView(APIView):
+    """Borra un aviso de forma definitiva. Primero hay que desactivarlo."""
+    permission_classes = [EsAdministrador]
+
+    def delete(self, request, comunicado_id):
+        comunicado = get_object_or_404(Comunicado, pk=comunicado_id)
+        if comunicado.activo:
+            return Response({"detail": "Desactiva el aviso antes de borrarlo."}, status=400)
+        pk, titulo = comunicado.pk, comunicado.titulo
+        comunicado.delete()
+        registrar_accion(request, "COMUNICADO_ELIMINADO", "comunicado", pk, titulo)
+        return Response(status=204)
+
+
+class ParcelasMapaView(APIView):
+    """Parcelas con ubicación de todos los agricultores, para elegir la zona de un comunicado en el mapa."""
+    permission_classes = [EsAdministrador]
+
+    def get(self, request):
+        parcelas = (
+            Parcela.objects.select_related("usuario")
+            .filter(latitud__isnull=False, longitud__isnull=False)
+            .order_by("nombre")
+        )
+        datos = [
+            {
+                "id": parcela.id,
+                "nombre": parcela.nombre,
+                "cultivo": parcela.cultivo or "",
+                "latitud": parcela.latitud,
+                "longitud": parcela.longitud,
+                "usuario_id": parcela.usuario_id,
+                "agricultor": parcela.usuario.get_full_name() or parcela.usuario.username,
+            }
+            for parcela in parcelas
+        ]
+        return Response(datos)
+
