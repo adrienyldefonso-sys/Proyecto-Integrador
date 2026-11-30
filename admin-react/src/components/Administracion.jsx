@@ -16,6 +16,7 @@ import ErrorCarga from './ErrorCarga'
 import EstadoVacio from './EstadoVacio'
 import Esqueleto from './Esqueleto'
 import Insignia from './Insignia'
+import Icono from './Icono'
 import Comunicados from './Comunicados'
 import RendimientoEquipo from './RendimientoEquipo'
 import VigilanciaBrotes from './VigilanciaBrotes'
@@ -35,16 +36,13 @@ const ETIQUETAS_ACCION = {
   DIAGNOSTICO_EDITADO: 'Diagnóstico corregido',
   COMUNICADO_CREADO: 'Comunicado enviado',
   COMUNICADO_DESACTIVADO: 'Comunicado desactivado',
+  COMUNICADO_ELIMINADO: 'Comunicado eliminado',
 }
 const ACCIONES_CONOCIDAS = Object.keys(ETIQUETAS_ACCION)
 const ACCIONES_DE_ACCESO_FALLIDO = ['LOGIN_FALLIDO', 'LOGIN_BLOQUEADO', 'LOGIN_RECHAZADO']
 const FILTROS_VACIOS = { accion: '', desde: '', hasta: '' }
 
 const etiquetaAccion = (clave) => ETIQUETAS_ACCION[clave] ?? clave
-
-function fechaHora(iso) {
-  return new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
-}
 
 const TARJETAS_RESUMEN = [
   { clave: 'bloqueos_activos', etiqueta: 'Cuentas bloqueadas ahora', tono: 'alta' },
@@ -200,22 +198,103 @@ function Agronomos({ agronomos, onCambio }) {
   )
 }
 
-function Auditoria() {
+// Tipos de evento para filtrar la actividad. Cada tipo tiene su icono y su color.
+const TIPOS_ACTIVIDAD = [
+  { clave: 'todas', etiqueta: 'Todas', acciones: null },
+  { clave: 'fallidos', etiqueta: 'Accesos fallidos', acciones: ACCIONES_DE_ACCESO_FALLIDO, icono: 'alerta', tono: 'alta' },
+  { clave: 'accesos', etiqueta: 'Inicios y cierres', acciones: ['LOGIN_OK', 'LOGOUT'], icono: 'ok', tono: 'ok' },
+  {
+    clave: 'cuentas',
+    etiqueta: 'Cuentas',
+    acciones: ['CUENTA_ESTADO', 'CUENTA_CERRAR_SESIONES', 'BLOQUEO_DESBLOQUEADO', 'AGRONOMO_ESTADO'],
+    icono: 'persona',
+    tono: 'neutro',
+  },
+  {
+    clave: 'contenido',
+    etiqueta: 'Contenido',
+    acciones: [
+      'PARCELA_CREADA',
+      'PARCELA_EDITADA',
+      'DIAGNOSTICO_EDITADO',
+      'COMUNICADO_CREADO',
+      'COMUNICADO_DESACTIVADO',
+      'COMUNICADO_ELIMINADO',
+    ],
+    icono: 'hoja',
+    tono: 'terracota',
+  },
+]
+
+// Icono y color de una acción, según su tipo
+function tipoDeAccion(accion) {
+  return TIPOS_ACTIVIDAD.find((tipo) => tipo.acciones?.includes(accion)) ?? { icono: 'reloj', tono: 'neutro' }
+}
+
+// Agrupa los eventos por día, en el orden en que llegan (del más nuevo al más viejo)
+function agruparPorDia(eventos) {
+  const grupos = []
+  eventos.forEach((evento) => {
+    const dia = new Date(evento.fecha).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo?.dia === dia) ultimo.eventos.push(evento)
+    else grupos.push({ dia, eventos: [evento] })
+  })
+  return grupos
+}
+
+function horaDe(iso) {
+  return new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+}
+
+function Actividad() {
   const [filtros, setFiltros] = useState(FILTROS_VACIOS)
+  const [tipo, setTipo] = useState('todas')
   const auditoria = useCarga(() => obtenerAuditoria(filtros), [filtros.accion, filtros.desde, filtros.hasta])
-  const eventos = auditoria.datos?.eventos ?? []
+  const todos = auditoria.datos?.eventos ?? []
+  const seleccionado = TIPOS_ACTIVIDAD.find((item) => item.clave === tipo) ?? TIPOS_ACTIVIDAD[0]
+  const eventos = seleccionado.acciones
+    ? todos.filter((evento) => seleccionado.acciones.includes(evento.accion))
+    : todos
+  const grupos = agruparPorDia(eventos)
+  const fallidos = todos.filter((evento) => ACCIONES_DE_ACCESO_FALLIDO.includes(evento.accion)).length
   const hayFiltros = filtros.accion || filtros.desde || filtros.hasta
 
-  const cambiar = (campo) => (evento) =>
-    setFiltros((previo) => ({ ...previo, [campo]: evento.target.value }))
+  const cambiar = (campo) => (evento) => setFiltros((previo) => ({ ...previo, [campo]: evento.target.value }))
 
   return (
-    <section className="tarjeta-panel admin-bloque admin-bloque-ancho" aria-labelledby="titulo-auditoria">
+    <section className="tarjeta-panel admin-bloque admin-bloque-ancho" aria-labelledby="titulo-actividad">
       <div className="admin-cabecera-bloque">
-        <h3 className="titulo-seccion" id="titulo-auditoria">Auditoría</h3>
+        <div>
+          <h3 className="titulo-seccion" id="titulo-actividad">Actividad reciente</h3>
+          <p className="muted">Quién entró, qué cambió y cuándo. Lo más nuevo va primero.</p>
+        </div>
         <a className="boton secundario" href={urlAuditoriaCsv(filtros)} download="auditoria.csv">
           Exportar CSV
         </a>
+      </div>
+
+      <div className="actividad-resumen" aria-label="Resumen de la actividad">
+        <span>
+          <strong>{todos.length}</strong> eventos{todos.length >= 200 ? ' (los 200 más recientes)' : ''}
+        </span>
+        <span className={fallidos > 0 ? 'actividad-alerta' : undefined}>
+          <strong>{fallidos}</strong> accesos fallidos
+        </span>
+      </div>
+
+      <div className="actividad-categorias" role="group" aria-label="Tipo de evento">
+        {TIPOS_ACTIVIDAD.map((item) => (
+          <button
+            key={item.clave}
+            type="button"
+            className={`segmento-btn${tipo === item.clave ? ' activa' : ''}`}
+            aria-pressed={tipo === item.clave}
+            onClick={() => setTipo(item.clave)}
+          >
+            {item.etiqueta}
+          </button>
+        ))}
       </div>
 
       <div className="admin-filtros">
@@ -247,144 +326,171 @@ function Auditoria() {
       </div>
 
       {auditoria.error && (
-        <ErrorCarga
-          error={auditoria.error}
-          titulo="No se pudo cargar la auditoría"
-          onReintentar={auditoria.recargar}
-        />
+        <ErrorCarga error={auditoria.error} titulo="No se pudo cargar la actividad" onReintentar={auditoria.recargar} />
       )}
       {!auditoria.error && auditoria.cargando && <Esqueleto alto="56px" radio="12px" />}
       {!auditoria.error && !auditoria.cargando && eventos.length === 0 && (
         <EstadoVacio icono="reloj" titulo="Sin eventos con estos filtros">
-          Prueba con otra acción o un rango de fechas distinto.
+          Prueba con otro tipo, otra acción o un rango de fechas.
         </EstadoVacio>
       )}
 
       {!auditoria.cargando &&
-        eventos.map((evento) => (
-          <div key={evento.id} className="admin-fila">
-            <div className="admin-evento">
-              <p className="parcela-nombre">
-                {etiquetaAccion(evento.accion)}
-                {evento.usuario ? ` · @${evento.usuario}` : ''}
-              </p>
-              <p className="parcela-meta">{evento.detalle || evento.entidad}</p>
-            </div>
-            <div className="admin-evento-derecha">
-              <Insignia
-                tono={ACCIONES_DE_ACCESO_FALLIDO.includes(evento.accion) ? 'alta' : 'neutro'}
-                texto={evento.ip || evento.origen}
-              />
-              <span className="parcela-meta">{fechaHora(evento.fecha)}</span>
-            </div>
+        grupos.map((grupo) => (
+          <div key={grupo.dia} className="actividad-dia">
+            <h4 className="actividad-dia-titulo">{grupo.dia}</h4>
+            <ul className="actividad-lista">
+              {grupo.eventos.map((evento) => {
+                const { icono, tono } = tipoDeAccion(evento.accion)
+                return (
+                  <li key={evento.id} className={`actividad-item actividad-tono-${tono}`}>
+                    <span className="actividad-icono">
+                      <Icono nombre={icono} tamano={16} />
+                    </span>
+                    <div className="actividad-texto">
+                      <p className="parcela-nombre">
+                        {etiquetaAccion(evento.accion)}
+                        {evento.usuario ? ` · @${evento.usuario}` : ''}
+                      </p>
+                      <p className="parcela-meta">{evento.detalle || evento.entidad}</p>
+                    </div>
+                    <div className="actividad-meta">
+                      <span className="parcela-meta">{horaDe(evento.fecha)}</span>
+                      <Insignia
+                        tono={ACCIONES_DE_ACCESO_FALLIDO.includes(evento.accion) ? 'alta' : 'neutro'}
+                        texto={evento.ip || evento.origen}
+                      />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         ))}
-
-      {!auditoria.cargando && eventos.length >= 200 && (
-        <p className="muted">Se muestran los 200 eventos más recientes. Exporta el CSV para ver más.</p>
-      )}
     </section>
   )
 }
 
-export default function Administracion({ seccion = 'administracion' }) {
+const CABECERAS = {
+  administracion: {
+    titulo: 'Resumen y accesos',
+    subtitulo: 'Indicadores del sistema, cuentas bloqueadas, agrónomos y auditoría.',
+  },
+  brotes: {
+    titulo: 'Vigilancia de brotes',
+    subtitulo: 'Parcelas con tizón tardío cercanas entre sí, por periodo y distancia.',
+  },
+  equipo: {
+    titulo: 'Equipo de agrónomos',
+    subtitulo: 'Revisiones de cada agrónomo y cuánto tarda en responder.',
+  },
+  comunicados: {
+    titulo: 'Comunicados a agricultores',
+    subtitulo: 'Avisos que llegan a la app como notificación, para todos o para una zona.',
+  },
+}
+
+// Cabecera de cada apartado. Solo muestra el botón Actualizar si el apartado lo pasa.
+function Cabecera({ seccion, actualizado, onActualizar }) {
+  const { titulo, subtitulo } = CABECERAS[seccion]
+  return (
+    <EncabezadoPagina
+      titulo={titulo}
+      subtitulo={subtitulo}
+      kicker="Panel del administrador"
+      actualizado={actualizado}
+      onActualizar={onActualizar}
+    />
+  )
+}
+
+// Cada apartado pide solo los datos que muestra. Así no se hacen peticiones de los demás
+// apartados ni sus recargas automáticas.
+function VistaResumen() {
   const resumen = useCarga(obtenerResumenAdmin, [], { refrescoMs: 60000 })
   const bloqueos = useCarga(obtenerBloqueos, [], { refrescoMs: 60000 })
   const agronomos = useCarga(obtenerAgronomos, [])
-  const [filtrosBrotes, setFiltrosBrotes] = useState({ dias: 14, km: 1 })
-  const brotes = useCarga(
-    () => obtenerBrotes(filtrosBrotes),
-    [filtrosBrotes.dias, filtrosBrotes.km],
-    { refrescoMs: 60000 },
-  )
+  const [pestana, setPestana] = useState('cuentas')
 
   const recargarTodo = () => {
     resumen.recargar()
     bloqueos.recargar()
     agronomos.recargar()
-    brotes.recargar()
-  }
-
-  const CABECERAS = {
-    administracion: {
-      titulo: 'Resumen y accesos',
-      subtitulo: 'Indicadores del sistema, cuentas bloqueadas, agrónomos y auditoría.',
-    },
-    brotes: {
-      titulo: 'Vigilancia de brotes',
-      subtitulo: 'Parcelas con tizón tardío cercanas entre sí, por periodo y distancia.',
-    },
-    equipo: {
-      titulo: 'Equipo de agrónomos',
-      subtitulo: 'Revisiones de cada agrónomo y cuánto tarda en responder.',
-    },
-    comunicados: {
-      titulo: 'Comunicados a agricultores',
-      subtitulo: 'Avisos que llegan a la app como notificación, para todos o para una zona.',
-    },
-  }
-  const { titulo, subtitulo } = CABECERAS[seccion] ?? CABECERAS.administracion
-  const fuente = seccion === 'brotes' ? brotes : resumen
-
-  const cabecera = (
-    <EncabezadoPagina
-      titulo={titulo}
-      subtitulo={subtitulo}
-      kicker="Panel del administrador"
-      actualizado={fuente.actualizado}
-      onActualizar={recargarTodo}
-    />
-  )
-
-  if (seccion === 'brotes') {
-    return (
-      <>
-        {cabecera}
-        <VigilanciaBrotes brotes={brotes} filtros={filtrosBrotes} onFiltros={setFiltrosBrotes} />
-      </>
-    )
-  }
-
-  if (seccion === 'equipo') {
-    return (
-      <>
-        {cabecera}
-        <RendimientoEquipo />
-      </>
-    )
-  }
-
-  if (seccion === 'comunicados') {
-    return (
-      <>
-        {cabecera}
-        <Comunicados focos={brotes.datos?.focos ?? []} />
-      </>
-    )
-  }
-
-  if (resumen.error) {
-    return (
-      <>
-        {cabecera}
-        <ErrorCarga
-          error={resumen.error}
-          titulo="No se pudo cargar el resumen"
-          onReintentar={resumen.recargar}
-        />
-      </>
-    )
   }
 
   return (
     <>
-      {cabecera}
-      {resumen.datos ? <Indicadores resumen={resumen.datos} /> : <Esqueleto alto="96px" radio="16px" />}
-      <div className="admin-grid-dos">
-        <Bloqueos bloqueos={bloqueos} onCambio={() => { bloqueos.recargar(); resumen.recargar() }} />
-        <Agronomos agronomos={agronomos} onCambio={agronomos.recargar} />
-      </div>
-      <Auditoria />
+      <Cabecera seccion="administracion" actualizado={resumen.actualizado} onActualizar={recargarTodo} />
+      {resumen.error ? (
+        <ErrorCarga error={resumen.error} titulo="No se pudo cargar el resumen" onReintentar={resumen.recargar} />
+      ) : (
+        <>
+          {resumen.datos ? <Indicadores resumen={resumen.datos} /> : <Esqueleto alto="96px" radio="16px" />}
+          <div className="resumen-pestanas" role="tablist" aria-label="Apartados del resumen">
+            {[
+              ['cuentas', 'Cuentas y accesos'],
+              ['actividad', 'Actividad'],
+            ].map(([valor, etiqueta]) => (
+              <button
+                key={valor}
+                type="button"
+                role="tab"
+                aria-selected={pestana === valor}
+                className={`resumen-pestana${pestana === valor ? ' activa' : ''}`}
+                onClick={() => setPestana(valor)}
+              >
+                {etiqueta}
+              </button>
+            ))}
+          </div>
+          {pestana === 'cuentas' ? (
+            <div className="admin-grid-dos">
+              <Bloqueos bloqueos={bloqueos} onCambio={() => { bloqueos.recargar(); resumen.recargar() }} />
+              <Agronomos agronomos={agronomos} onCambio={agronomos.recargar} />
+            </div>
+          ) : (
+            <Actividad />
+          )}
+        </>
+      )}
     </>
   )
+}
+
+function VistaBrotes() {
+  const [filtros, setFiltros] = useState({ dias: 14, km: 1 })
+  const brotes = useCarga(() => obtenerBrotes(filtros), [filtros.dias, filtros.km], { refrescoMs: 60000 })
+  return (
+    <>
+      <Cabecera seccion="brotes" actualizado={brotes.actualizado} onActualizar={brotes.recargar} />
+      <VigilanciaBrotes brotes={brotes} filtros={filtros} onFiltros={setFiltros} />
+    </>
+  )
+}
+
+function VistaEquipo() {
+  return (
+    <>
+      <Cabecera seccion="equipo" />
+      <RendimientoEquipo />
+    </>
+  )
+}
+
+function VistaComunicados() {
+  // Los focos que se ofrecen para centrar una zona: el periodo y la distancia por defecto de la vigilancia
+  const brotes = useCarga(() => obtenerBrotes(), [], { refrescoMs: 60000 })
+  return (
+    <>
+      <Cabecera seccion="comunicados" />
+      <Comunicados focos={brotes.datos?.focos ?? []} />
+    </>
+  )
+}
+
+export default function Administracion({ seccion = 'administracion' }) {
+  if (seccion === 'brotes') return <VistaBrotes />
+  if (seccion === 'equipo') return <VistaEquipo />
+  if (seccion === 'comunicados') return <VistaComunicados />
+  return <VistaResumen />
 }

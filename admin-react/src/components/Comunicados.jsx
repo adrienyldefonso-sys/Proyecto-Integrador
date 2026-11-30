@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { crearComunicado, desactivarComunicado, obtenerComunicados } from '../api'
+import { useMemo, useState } from 'react'
+import { crearComunicado, desactivarComunicado, eliminarComunicado, obtenerComunicados, obtenerParcelasMapa } from '../api'
 import { textoRelativo } from '../formato'
 import { useCarga } from '../hooks/useCarga'
 import EstadoVacio from './EstadoVacio'
 import ErrorCarga from './ErrorCarga'
 import Esqueleto from './Esqueleto'
 import Insignia from './Insignia'
+import MapaZona from './MapaZona'
 
 const TITULO_MAX = 120
 const MENSAJE_MAX = 500
@@ -25,6 +26,11 @@ function descripcionAlcance(aviso) {
 
 export default function Comunicados({ focos }) {
   const lista = useCarga(() => obtenerComunicados(), [], { refrescoMs: 60000 })
+  const parcelasMapa = useCarga(obtenerParcelasMapa, [])
+  const nombres = useMemo(
+    () => new Map((parcelasMapa.datos ?? []).map((parcela) => [parcela.usuario_id, parcela.agricultor])),
+    [parcelasMapa.datos],
+  )
   const [formulario, setFormulario] = useState(FORMULARIO_VACIO)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
@@ -39,10 +45,20 @@ export default function Comunicados({ focos }) {
     cambiar({ focoId: id, latitud: String(foco.latitud), longitud: String(foco.longitud) })
   }
 
+  // Centro de la zona: lo escrito en latitud y longitud, si son números válidos
+  const centro =
+    formulario.latitud !== '' && formulario.longitud !== '' &&
+    Number.isFinite(Number(formulario.latitud)) && Number.isFinite(Number(formulario.longitud))
+      ? { latitud: Number(formulario.latitud), longitud: Number(formulario.longitud) }
+      : null
+
+  // Un clic en el mapa o en una parcela fija el centro de la zona
+  const elegirZona = (latitud, longitud) =>
+    cambiar({ latitud: latitud.toFixed(5), longitud: longitud.toFixed(5), focoId: '' })
+
   const titulo = formulario.titulo.trim()
   const mensaje = formulario.mensaje.trim()
-  const zonaCompleta =
-    formulario.latitud !== '' && formulario.longitud !== '' && formulario.radio !== ''
+  const zonaCompleta = centro !== null && Number(formulario.radio) > 0
   const puedeEnviar =
     titulo.length > 0 &&
     titulo.length <= TITULO_MAX &&
@@ -80,6 +96,17 @@ export default function Comunicados({ focos }) {
     setError('')
     try {
       await desactivarComunicado(id)
+      lista.recargar()
+    } catch (fallo) {
+      setError(fallo.message)
+    }
+  }
+
+  const eliminar = async (aviso) => {
+    if (!window.confirm(`¿Borrar el aviso "${aviso.titulo}"? No se puede recuperar.`)) return
+    setError('')
+    try {
+      await eliminarComunicado(aviso.id)
       lista.recargar()
     } catch (fallo) {
       setError(fallo.message)
@@ -140,6 +167,23 @@ export default function Comunicados({ focos }) {
 
           {formulario.alcance === 'ZONA' && (
             <div className="campo-zona">
+              {parcelasMapa.error ? (
+                <ErrorCarga
+                  error={parcelasMapa.error}
+                  titulo="No se pudo cargar el mapa de parcelas"
+                  onReintentar={parcelasMapa.recargar}
+                />
+              ) : parcelasMapa.datos ? (
+                <MapaZona
+                  parcelas={parcelasMapa.datos}
+                  nombres={nombres}
+                  centro={centro}
+                  radioKm={Number(formulario.radio)}
+                  onElegir={elegirZona}
+                />
+              ) : (
+                <Esqueleto alto="260px" radio="14px" />
+              )}
               {focos.length > 0 && (
                 <label className="campo">
                   <span>Centrar en un foco</span>
@@ -209,9 +253,7 @@ export default function Comunicados({ focos }) {
                 <li key={aviso.id} className={`comunicado-item${aviso.activo ? '' : ' inactivo'}`}>
                   <div className="foco-cabecera">
                     <strong>{aviso.titulo}</strong>
-                    <Insignia tono={aviso.activo ? 'ok' : 'neutro'}>
-                      {aviso.activo ? 'Activo' : 'Desactivado'}
-                    </Insignia>
+                    <Insignia tono={aviso.activo ? 'ok' : 'neutro'} texto={aviso.activo ? 'Activo' : 'Desactivado'} />
                   </div>
                   <p className="muted">{aviso.mensaje}</p>
                   <p className="foco-datos">
@@ -219,9 +261,13 @@ export default function Comunicados({ focos }) {
                     <span>{textoRelativo(aviso.creado)}</span>
                     {aviso.creado_por && <span>por {aviso.creado_por}</span>}
                   </p>
-                  {aviso.activo && (
+                  {aviso.activo ? (
                     <button type="button" className="boton secundario pequeno" onClick={() => desactivar(aviso.id)}>
                       Desactivar
+                    </button>
+                  ) : (
+                    <button type="button" className="boton secundario pequeno peligro" onClick={() => eliminar(aviso)}>
+                      Borrar
                     </button>
                   )}
                 </li>
