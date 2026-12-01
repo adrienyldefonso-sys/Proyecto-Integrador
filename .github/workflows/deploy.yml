@@ -1,0 +1,35 @@
+name: Deploy
+
+on:
+  # Por ahora solo manual. Después de la exposición se activa el disparo automático:
+  #   push:
+  #     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-produccion
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    name: Desplegar en AWS EC2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conectar por SSH y actualizar el servidor
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -e
+            cd ~/proyecto-git
+            git fetch origin main
+            git reset --hard origin/main
+            docker compose -p proyecto-integrador up -d --build
+            docker compose -p proyecto-integrador ps
+            curl -fsS -o /dev/null -w "Panel: %{http_code}\n" https://ojodchakra.duckdns.org/
