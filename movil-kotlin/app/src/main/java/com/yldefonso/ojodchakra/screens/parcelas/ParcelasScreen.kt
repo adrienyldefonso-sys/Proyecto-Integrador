@@ -48,10 +48,13 @@ import com.yldefonso.ojodchakra.util.UbicacionHelper
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 fun ParcelasScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onRegistrar: () -> Unit,
     onParcelaClick: ((String) -> Unit)? = null,
     onVerDetalle: ((String) -> Unit)? = null,
@@ -113,7 +116,11 @@ fun ParcelasScreen(
                         modifier = Modifier.align(Alignment.Center)
                     )
 
-                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // El relleno deja ver la sombra de la primera y la última tarjeta
+                    else -> LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(top = 6.dp, bottom = 14.dp)
+                    ) {
                         items(lista, key = { it.parcela.id }) { item ->
                             ParcelaItem(
                                 item = item,
@@ -138,7 +145,7 @@ fun ParcelasScreen(
             BotonPrincipal(
                 texto = "Registrar parcela",
                 onClick = onRegistrar,
-                icono = Icons.Default.Add
+                icono = IconosOjoD.Mas
             )
         }
     }
@@ -147,122 +154,141 @@ fun ParcelasScreen(
 @Composable
 private fun ParcelaItem(item: ParcelaConConteo, onClick: (() -> Unit)?) {
     val parcela = item.parcela
-    val tieneDiagnosticos = item.totalDiagnosticos > 0
+    val total = item.totalDiagnosticos
 
     Tarjeta(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         padding = 18.dp
     ) {
+        // Encabezado: ícono, nombre en serif y cultivo
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconoContenedor(icono = IconosOjoD.Parcela, tamano = 56.dp)
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconoContenedor(icono = IconosOjoD.Parcela, tamano = 52.dp)
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = parcela.nombre,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                DatoLinea(etiqueta = "Cultivo", valor = parcela.cultivo.ifBlank { "Sin definir" })
-                DatoLinea(
-                    etiqueta = "Referencia",
-                    valor = parcela.referencia.ifBlank { "Sin referencia" }
-                )
-                DatoLinea(
-                    etiqueta = "Ubicación",
-                    valor = if (parcela.tieneCoordenadas) {
-                        FormatoParcela.coordenadas(parcela.latitud, parcela.longitud)
-                    } else {
-                        "Sin ubicación"
-                    }
+                Text(
+                    text = "CULTIVO · ${parcela.cultivo.ifBlank { "Sin definir" }.uppercase()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            ContadorDiagnosticos(total = item.totalDiagnosticos, activo = tieneDiagnosticos)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant)
-        )
-        Spacer(modifier = Modifier.height(14.dp))
 
+        // Datos en bloques con aire entre ellos
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            DatoMini(
+                icono = IconosOjoD.Mapa,
+                etiqueta = "Referencia",
+                valor = parcela.referencia.ifBlank { "Sin referencia" },
+                modifier = Modifier.weight(1f)
+            )
+            DatoMini(
+                icono = IconosOjoD.Historial,
+                etiqueta = "Diagnósticos",
+                valor = total.toString(),
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        DatoMini(
+            icono = IconosOjoD.Gps,
+            etiqueta = "Ubicación",
+            valor = if (parcela.tieneCoordenadas) {
+                FormatoParcela.coordenadas(parcela.latitud, parcela.longitud)
+            } else {
+                "Sin ubicación"
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Pie: riesgo por clima y acceso al detalle
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (parcela.tieneCoordenadas) {
-                RiesgoClimaChip(parcelaId = parcela.id)
-            } else {
-                Insignia(texto = "Sin ubicación", tipo = TipoEstado.NEUTRO)
+            Box(modifier = Modifier.weight(1f)) {
+                if (parcela.tieneCoordenadas) {
+                    RiesgoClimaChip(parcelaId = parcela.id)
+                } else {
+                    Insignia(texto = "Sin ubicación", tipo = TipoEstado.NEUTRO)
+                }
             }
-            Spacer(modifier = Modifier.weight(1f))
             if (onClick != null) {
-                Text(
-                    text = "Ver detalle",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(start = 14.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Ver detalle",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = IconosOjoD.Siguiente,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
 }
 
-/** Línea de dato con etiqueta de ancho fijo: los valores quedan alineados entre tarjetas. */
+/** Bloque de dato: ícono verde, nombre en mayúsculas pequeñas y valor debajo. */
 @Composable
-private fun DatoLinea(etiqueta: String, valor: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = etiqueta,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(84.dp)
-        )
-        Text(
-            text = valor,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-/** Bloque a la derecha con el número de diagnósticos: aprovecha el ancho sobrante. */
-@Composable
-private fun ContadorDiagnosticos(total: Int, activo: Boolean) {
-    val fondo = if (activo) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-    val tinte = if (activo) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        modifier = Modifier
-            .width(72.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(fondo)
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun DatoMini(
+    icono: ImageVector,
+    etiqueta: String,
+    valor: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = total.toString(),
-            style = MaterialTheme.typography.headlineSmall,
-            color = tinte
+        Icon(
+            imageVector = icono,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
         )
-        Text(
-            text = if (total == 1) "diagnóstico" else "diagnósticos",
-            style = MaterialTheme.typography.labelSmall,
-            color = tinte,
-            textAlign = TextAlign.Center
-        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = etiqueta.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

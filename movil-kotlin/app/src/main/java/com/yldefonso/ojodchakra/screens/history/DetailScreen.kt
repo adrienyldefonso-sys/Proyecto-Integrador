@@ -2,6 +2,17 @@ package com.yldefonso.ojodchakra.screens.history
 
 import com.yldefonso.ojodchakra.ui.iconos.IconosOjoD
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontStyle
+import com.yldefonso.ojodchakra.ui.componentes.BotonPrincipal
+import com.yldefonso.ojodchakra.ui.componentes.FormaTarjeta
+import com.yldefonso.ojodchakra.ui.componentes.sombraSuave
+import com.yldefonso.ojodchakra.ui.theme.Lora
+import com.yldefonso.ojodchakra.ui.theme.LocalColoresApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,6 +120,11 @@ fun DetailScreen(
         val nivel = recomendacionValidada?.nivelSeveridad ?: d.nivelSeveridad
         val tratamiento = recomendacionValidada?.tratamiento ?: d.recomendacion
 
+        val colores = LocalColoresApp.current
+        val tipoSeveridad = tipoDeSeveridad(nivel)
+        val (fondoSeveridad, tinteSeveridad) = colorDeEstado(tipoSeveridad)
+        val colorConfianza = if (esSana) MaterialTheme.colorScheme.primary else colores.alertaTexto
+
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -117,120 +133,113 @@ fun DetailScreen(
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Foto ampliada
-            FotoReporte(
-                ruta = d.rutaFoto,
-                ladoMaximo = 1024,
+            // Portada: la foto con el diagnóstico encima, sobre un velo oscuro para que se lea
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(260.dp)
-                    .clip(RoundedCornerShape(24.dp))
-            )
+                    .height(290.dp)
+                    .sombraSuave(FormaTarjeta, elevacion = 16.dp)
+                    .clip(FormaTarjeta)
+            ) {
+                FotoReporte(
+                    ruta = d.rutaFoto,
+                    ladoMaximo = 1024,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.4f to Color.Transparent,
+                                1f to Color(0xE6081710)
+                            )
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(18.dp)
+                ) {
+                    Insignia(
+                        texto = if (esSana) "Cultivo saludable" else "Anomalía detectada",
+                        tipo = if (esSana) TipoEstado.EXITO else TipoEstado.ALERTA,
+                        icono = if (esSana) IconosOjoD.Salud else IconosOjoD.Ciencia
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = d.plagaEnEspanol,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = IconosOjoD.Reloj,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Capturado el ${formatearFecha(d.fechaCaptura)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+            }
 
-            // Diagnóstico
+            // Diagnóstico: confianza, severidad y envío en una sola tarjeta
             EtiquetaSeccion("Diagnóstico")
-            Tarjeta {
-                Insignia(
-                    texto = if (esSana) "Cultivo saludable" else "Anomalía detectada",
-                    tipo = if (esSana) TipoEstado.EXITO else TipoEstado.ALERTA,
-                    icono = if (esSana) IconosOjoD.Salud else IconosOjoD.Ciencia
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = d.plagaEnEspanol,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = IconosOjoD.Reloj,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Capturado el ${formatearFecha(d.fechaCaptura)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Nivel de confianza",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = String.format("%.1f %%", porcentaje),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
+            Tarjeta(padding = 18.dp) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "NIVEL DE CONFIANZA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = String.format("%.1f", porcentaje),
+                                style = MaterialTheme.typography.displaySmall,
+                                color = colorConfianza
+                            )
+                            Text(
+                                text = "%",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colorConfianza,
+                                modifier = Modifier.padding(start = 2.dp, bottom = 6.dp)
+                            )
+                        }
+                    }
+                    Insignia(
+                        texto = textoEstado(d.estadoSincronizacion),
+                        tipo = if (pendiente) TipoEstado.ALERTA else TipoEstado.EXITO,
+                        icono = if (pendiente) IconosOjoD.Sincronizar else IconosOjoD.NubeOk,
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 BarraProgreso(
                     valor = porcentaje / 100f,
                     color = if (esSana) MaterialTheme.colorScheme.primary
                     else colorDeEstado(TipoEstado.ALERTA).second
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 SeparadorSuave()
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Insignia(
-                    texto = textoEstado(d.estadoSincronizacion),
-                    tipo = if (pendiente) TipoEstado.ALERTA else TipoEstado.EXITO,
-                    icono = if (pendiente) IconosOjoD.Sincronizar else IconosOjoD.NubeOk
-                )
-            }
-
-            // Revisión del agrónomo (llega con la sincronización)
-            if (d.estadoRevision != "NINGUNA") {
-                EtiquetaSeccion("Revisión del agrónomo")
-                Tarjeta {
-                    Insignia(
-                        texto = textoRevision(d.estadoRevision),
-                        tipo = when (d.estadoRevision) {
-                            "SOLICITADA" -> TipoEstado.INFO
-                            "CORREGIDA" -> TipoEstado.ALERTA
-                            else -> TipoEstado.EXITO
-                        },
-                        icono = IconosOjoD.Agronomo
-                    )
-                    d.etiquetaValidada
-                        ?.takeIf { it.isNotBlank() && d.estadoRevision == "CORREGIDA" }
-                        ?.let {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "Plaga validada: ${Clases.nombre(it)}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    d.observacionAgronomo
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "“$it”",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                }
-            }
-
-            // Severidad
-            EtiquetaSeccion("Severidad")
-            Tarjeta {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconoContenedor(icono = IconosOjoD.Salud, tamano = 46.dp)
+                    IconoContenedor(
+                        icono = IconosOjoD.Salud,
+                        tamano = 46.dp,
+                        fondo = fondoSeveridad,
+                        tinte = tinteSeveridad
+                    )
                     Spacer(modifier = Modifier.width(14.dp))
                     DatoEtiquetado(
                         etiqueta = "Nivel de severidad",
@@ -239,35 +248,104 @@ fun DetailScreen(
                     )
                     Insignia(
                         texto = nivel?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Sin evaluar",
-                        tipo = tipoDeSeveridad(nivel)
+                        tipo = tipoSeveridad
                     )
+                }
+            }
+
+            // Revisión del agrónomo (llega con la sincronización)
+            if (d.estadoRevision != "NINGUNA") {
+                EtiquetaSeccion("Revisión del agrónomo")
+                Tarjeta(padding = 18.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconoContenedor(
+                            icono = IconosOjoD.Agronomo,
+                            tamano = 46.dp,
+                            fondo = colores.infoFondo,
+                            tinte = colores.infoTexto
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "OPINIÓN DEL ESPECIALISTA",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Insignia(
+                                texto = textoRevision(d.estadoRevision),
+                                tipo = when (d.estadoRevision) {
+                                    "SOLICITADA" -> TipoEstado.INFO
+                                    "CORREGIDA" -> TipoEstado.ALERTA
+                                    else -> TipoEstado.EXITO
+                                }
+                            )
+                        }
+                    }
+                    d.etiquetaValidada
+                        ?.takeIf { it.isNotBlank() && d.estadoRevision == "CORREGIDA" }
+                        ?.let {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            DatoEtiquetado(etiqueta = "Plaga validada", valor = Clases.nombre(it))
+                        }
+                    d.observacionAgronomo
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            // Cita del agrónomo con una barra de acento a la izquierda
+                            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(3.dp)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(colores.infoTexto)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = "“$it”",
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontFamily = Lora,
+                                        fontStyle = FontStyle.Italic
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                 }
             }
 
             // Recomendación
             EtiquetaSeccion("Recomendación de tratamiento")
-            Tarjeta {
+            Tarjeta(padding = 18.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconoContenedor(icono = IconosOjoD.Tratamiento, tamano = 46.dp)
                     Spacer(modifier = Modifier.width(14.dp))
-                    Text(
-                        text = "Qué hacer ahora",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column {
+                        Text(
+                            text = "QUÉ HACER AHORA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = "Tratamiento sugerido",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 if (validada != null) {
-                    Text(
-                        text = "Según la plaga validada por el agrónomo: ${Clases.nombre(validada)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Insignia(
+                        texto = "Según la plaga validada: ${Clases.nombre(validada)}",
+                        tipo = TipoEstado.INFO,
+                        icono = IconosOjoD.Agronomo
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                 }
                 Text(
                     text = tratamiento ?: "Aún no disponible",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -275,15 +353,29 @@ fun DetailScreen(
             Spacer(modifier = Modifier.height(4.dp))
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 14.dp)
+        // Acciones: volver y compartir, lado a lado sobre un panel con borde superior
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            shadowElevation = 12.dp,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            if (d != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 BotonSecundario(
-                    texto = "Compartir reporte en PDF",
+                    texto = "Volver",
+                    onClick = onBack,
+                    icono = IconosOjoD.Volver,
+                    modifier = Modifier.weight(0.85f)
+                )
+                BotonPrincipal(
+                    texto = "Compartir PDF",
                     onClick = {
                         scope.launch {
                             try {
@@ -294,15 +386,10 @@ fun DetailScreen(
                             }
                         }
                     },
-                    icono = Icons.Default.Share
+                    icono = IconosOjoD.Compartir,
+                    modifier = Modifier.weight(1.15f)
                 )
-                Spacer(modifier = Modifier.height(10.dp))
             }
-            BotonSecundario(
-                texto = "Volver al historial",
-                onClick = onBack,
-                icono = Icons.AutoMirrored.Filled.ArrowBack
-            )
         }
     }
 }

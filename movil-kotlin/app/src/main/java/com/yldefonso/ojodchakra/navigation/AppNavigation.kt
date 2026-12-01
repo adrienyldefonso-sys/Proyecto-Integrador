@@ -2,13 +2,22 @@ package com.yldefonso.ojodchakra.navigation
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.yldefonso.ojodchakra.screens.camera.CameraScreen
@@ -26,16 +35,39 @@ import com.yldefonso.ojodchakra.screens.auth.PantallaLogin
 import com.yldefonso.ojodchakra.screens.auth.PantallaRegistro
 import com.yldefonso.ojodchakra.screens.result.ResultScreen
 import com.yldefonso.ojodchakra.sesion.SesionUsuario
+import com.yldefonso.ojodchakra.ui.componentes.BarraNavegacion
+import com.yldefonso.ojodchakra.ui.componentes.RUTAS_CON_BARRA
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val cameraViewModel: CameraViewModel = viewModel()
     val contexto = LocalContext.current
+    val entradaActual by navController.currentBackStackEntryAsState()
+    val rutaActual = entradaActual?.destination?.route
 
+    // La barra inferior solo aparece en los apartados principales: Inicio, Parcelas, Historial y Perfil
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (rutaActual in RUTAS_CON_BARRA) {
+                BarraNavegacion(
+                    rutaActual = rutaActual,
+                    onIr = { ruta -> irAPestana(navController, ruta) },
+                    onEscanear = { navController.navigate("seleccion_parcela") }
+                )
+            }
+        }
+    ) { relleno ->
     NavHost(
         navController = navController,
-        startDestination = if (SesionUsuario.puedeEntrar) "home" else "bienvenida"
+        startDestination = if (SesionUsuario.puedeEntrar) "home" else "bienvenida",
+        // La barra ya ocupa el borde inferior: las pantallas no vuelven a sumar ese espacio
+        modifier = Modifier
+            .padding(relleno)
+            .consumeWindowInsets(relleno)
     ) {
 
         // 0. ACCESO: bienvenida, inicio de sesión y registro
@@ -70,9 +102,9 @@ fun AppNavigation() {
             HomeScreen(
                 // HU04-TAREA 4: Redirige a selección de parcela antes de abrir la cámara
                 onStartScan = { navController.navigate("seleccion_parcela") },
-                onVerHistorial = { navController.navigate("history") },
-                onVerParcelas = { navController.navigate("parcelas") },
-                onAjustes = { navController.navigate("ajustes") }
+                onVerHistorial = { irAPestana(navController, "history") },
+                onVerParcelas = { irAPestana(navController, "parcelas") },
+                onAjustes = { irAPestana(navController, "ajustes") }
             )
         }
 
@@ -112,7 +144,8 @@ fun AppNavigation() {
                 onReporteClick = { id ->
                     navController.navigate("detail/$id")
                 },
-                onBack = { navController.popBackStack() }
+                // Es un apartado de la barra inferior: no lleva flecha de volver
+                onBack = null
             )
         }
 
@@ -131,7 +164,7 @@ fun AppNavigation() {
         // 6. LISTA DE PARCELAS (DESDE HOME)
         composable("parcelas") {
             ParcelasScreen(
-                onBack = { navController.popBackStack() },
+                onBack = null,
                 onRegistrar = { navController.navigate("parcela_form") },
                 onVerMapa = { navController.navigate("mapa_parcelas") },
                 onVerDetalle = { id -> navController.navigate("parcela_detalle/$id") }
@@ -152,7 +185,7 @@ fun AppNavigation() {
         // 5b. AJUSTES (tema y datos del celular)
         composable("ajustes") {
             AjustesScreen(
-                onBack = { navController.popBackStack() },
+                onBack = null,
                 onIrAcceso = { navController.navigate("bienvenida") { popUpTo(navController.graph.id) { inclusive = true } } }
             )
         }
@@ -186,6 +219,20 @@ fun AppNavigation() {
                 }
             )
         }
+    }
+    }
+}
+
+/**
+ * Abre un apartado de la barra inferior sin apilar pantallas repetidas: vuelve sobre Inicio,
+ * guarda el estado del apartado que se deja y recupera el del que se abre.
+ */
+private fun irAPestana(navController: NavHostController, ruta: String) {
+    if (navController.currentDestination?.route == ruta) return
+    navController.navigate(ruta) {
+        popUpTo("home") { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

@@ -1,6 +1,10 @@
 package com.yldefonso.ojodchakra.screens.parcelas
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
+import com.yldefonso.ojodchakra.ui.componentes.EtiquetaSeccion
+import com.yldefonso.ojodchakra.ui.componentes.sombraSuave
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -182,32 +186,17 @@ private fun ColumnScope.ContenidoDetalle(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "El pronóstico previene. El diagnóstico sale de la foto de la hoja.",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
-/** Título de sección con barra de acento: separa claramente cada bloque. */
+/** Título de sección: el mismo de todas las pantallas. */
 @Composable
 private fun TituloSeccion(texto: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(20.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.primary)
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = texto,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
+    EtiquetaSeccion(texto)
 }
 
 @Composable
@@ -221,6 +210,13 @@ private fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Uni
 @Composable
 private fun TarjetaRiesgo(nivel: NivelRiesgoClima, dias: List<PronosticoDia>) {
     val (fondo, tinte) = colorDeEstado(tipoNivel(nivel))
+    // Cuántos tramos del medidor se encienden: bajo, medio y alto
+    val tramos = when (nivel) {
+        NivelRiesgoClima.SIN_RIESGO -> 1
+        NivelRiesgoClima.MEDIO -> 2
+        NivelRiesgoClima.ALTO -> 3
+        NivelRiesgoClima.SIN_DATOS -> 0
+    }
     Tarjeta(modifier = Modifier.fillMaxWidth(), padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconoContenedor(
@@ -232,30 +228,64 @@ private fun TarjetaRiesgo(nivel: NivelRiesgoClima, dias: List<PronosticoDia>) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Riesgo de tizón",
-                    style = MaterialTheme.typography.labelLarge,
+                    text = "RIESGO DE TIZÓN POR CLIMA",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = textoNivel(nivel),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = tinte
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("Bajo", "Medio", "Alto").forEachIndexed { indice, etiqueta ->
+                Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (indice < tramos) tinte else MaterialTheme.colorScheme.surfaceVariant
+                            )
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = etiqueta.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (indice == tramos - 1) tinte else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = frase(nivel),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
         if (dias.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = haceCuanto(dias.first().fechaConsulta),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = IconosOjoD.Reloj,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = haceCuanto(dias.first().fechaConsulta),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -264,48 +294,54 @@ private fun TarjetaRiesgo(nivel: NivelRiesgoClima, dias: List<PronosticoDia>) {
 private fun DiaTile(dia: PronosticoDia, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(14.dp)
+            .sombraSuave(RoundedCornerShape(20.dp), elevacion = 8.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .padding(horizontal = 12.dp, vertical = 14.dp)
     ) {
         Text(
             text = fechaCorta(dia.dia),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 10.dp, vertical = 3.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "${decimal(dia.lluviaMm)} mm",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface
+        DatoClima(IconosOjoD.Lluvia, "${decimal(dia.lluviaMm)} mm", "lluvia")
+        Spacer(modifier = Modifier.height(10.dp))
+        DatoClima(IconosOjoD.Termometro, "${dia.tempMin.roundToInt()}–${dia.tempMax.roundToInt()}°", "temperatura")
+        Spacer(modifier = Modifier.height(10.dp))
+        DatoClima(IconosOjoD.Humedad, "${dia.humedadMedia.roundToInt()} %", "humedad")
+    }
+}
+
+/** Un dato del pronóstico: ícono a la izquierda, valor en serif y su nombre debajo. */
+@Composable
+private fun DatoClima(icono: ImageVector, valor: String, etiqueta: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = icono,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
         )
-        Text(
-            text = "lluvia",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "${dia.tempMin.roundToInt()}–${dia.tempMax.roundToInt()} °C",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = "temperatura",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "${dia.humedadMedia.roundToInt()} %",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = "humedad",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Column {
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp, lineHeight = 20.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            Text(
+                text = etiqueta,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -335,12 +371,12 @@ private fun TarjetaUltimo(ultimo: Diagnostico?) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = ultimo.plagaEnEspanol,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "${hace(ultimo.fechaCaptura)} · ${confianza.roundToInt()} % de confianza",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
