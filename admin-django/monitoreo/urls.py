@@ -12,6 +12,13 @@ from .views_administracion import (
 from .views_alertas import AlertasView
 from .views_auth import LoginView, LogoutView
 from .views_metricas import MetricasView
+from .views_registro import (
+    RegistroAgronomoView,
+    SolicitudAprobarView,
+    SolicitudConstanciaView,
+    SolicitudesListView,
+    SolicitudRechazarView,
+)
 from .views_revision import RevisarDiagnosticoView, RevisionesListView, SesionView
 from .views_usuarios import (
     UsuarioCerrarSesionesView,
@@ -39,6 +46,7 @@ urlpatterns = [
     path("metricas/", MetricasView.as_view(), name="metricas"),
     path("sesion/", SesionView.as_view(), name="sesion"),
     path("login/", LoginView.as_view(), name="login"),
+    path("registro/agronomo/", RegistroAgronomoView.as_view(), name="registro-agronomo"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("revisiones/", RevisionesListView.as_view(), name="revisiones"),
     path(
@@ -69,6 +77,22 @@ urlpatterns = [
         "administracion/agronomos/<str:usuario_id>/estado/",
         AgronomoEstadoView.as_view(),
         name="admin-agronomo-estado",
+    ),
+    path("administracion/solicitudes/", SolicitudesListView.as_view(), name="admin-solicitudes"),
+    path(
+        "administracion/solicitudes/<str:solicitud_id>/aprobar/",
+        SolicitudAprobarView.as_view(),
+        name="admin-solicitud-aprobar",
+    ),
+    path(
+        "administracion/solicitudes/<str:solicitud_id>/rechazar/",
+        SolicitudRechazarView.as_view(),
+        name="admin-solicitud-rechazar",
+    ),
+    path(
+        "administracion/solicitudes/<str:solicitud_id>/constancia/",
+        SolicitudConstanciaView.as_view(),
+        name="admin-solicitud-constancia",
     ),
     path("administracion/brotes/", BrotesView.as_view(), name="admin-brotes"),
     path("administracion/rendimiento/", RendimientoView.as_view(), name="admin-rendimiento"),

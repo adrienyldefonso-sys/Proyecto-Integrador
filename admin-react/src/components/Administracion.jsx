@@ -7,6 +7,7 @@ import {
   obtenerBloqueos,
   obtenerBrotes,
   obtenerResumenAdmin,
+  obtenerSolicitudes,
   urlAuditoriaCsv,
 } from '../api'
 import { formatearHora, textoRelativo } from '../formato'
@@ -19,6 +20,7 @@ import Insignia from './Insignia'
 import Icono from './Icono'
 import Comunicados from './Comunicados'
 import RendimientoEquipo from './RendimientoEquipo'
+import Solicitudes from './Solicitudes'
 import VigilanciaBrotes from './VigilanciaBrotes'
 
 const ETIQUETAS_ACCION = {
@@ -37,6 +39,9 @@ const ETIQUETAS_ACCION = {
   COMUNICADO_CREADO: 'Comunicado enviado',
   COMUNICADO_DESACTIVADO: 'Comunicado desactivado',
   COMUNICADO_ELIMINADO: 'Comunicado eliminado',
+  REGISTRO_AGRONOMO: 'Solicitud de agrónomo recibida',
+  SOLICITUD_APROBADA: 'Agrónomo aprobado',
+  SOLICITUD_RECHAZADA: 'Solicitud de agrónomo rechazada',
 }
 const ACCIONES_CONOCIDAS = Object.keys(ETIQUETAS_ACCION)
 const ACCIONES_DE_ACCESO_FALLIDO = ['LOGIN_FALLIDO', 'LOGIN_BLOQUEADO', 'LOGIN_RECHAZADO']
@@ -51,6 +56,7 @@ const TARJETAS_RESUMEN = [
   { clave: 'parcelas_sin_ubicacion', etiqueta: 'Parcelas sin ubicación', tono: 'media' },
   { clave: 'diagnosticos_sin_parcela', etiqueta: 'Diagnósticos sin parcela', tono: 'media' },
   { clave: 'agronomos_activos', etiqueta: 'Agrónomos activos' },
+  { clave: 'solicitudes_pendientes', etiqueta: 'Solicitudes de agrónomos pendientes', tono: 'media' },
   { clave: 'agricultores_activos', etiqueta: 'Agricultores activos' },
   { clave: 'agricultores_desactivados', etiqueta: 'Agricultores desactivados' },
   { clave: 'sesiones_moviles_vigentes', etiqueta: 'Sesiones de la app vigentes' },
@@ -181,16 +187,24 @@ function Agronomos({ agronomos, onCambio }) {
             </p>
           </div>
           <div className="admin-evento-derecha">
-            <Insignia tono={cuenta.activo ? 'ok' : 'neutro'} texto={cuenta.activo ? 'Activo' : 'Desactivado'} />
-            <button
-              type="button"
-              className={cuenta.activo ? 'boton secundario peligro' : 'boton secundario'}
-              disabled={enviando === cuenta.id || (cuenta.es_yo && cuenta.activo)}
-              onClick={() => cambiar(cuenta)}
-              title={cuenta.es_yo && cuenta.activo ? 'No puedes desactivar tu propia cuenta' : undefined}
-            >
-              {cuenta.activo ? 'Desactivar' : 'Activar'}
-            </button>
+            {cuenta.solicitud_estado === 'PENDIENTE' && (
+              <Insignia tono="media" texto="Pendiente de aprobación" />
+            )}
+            {cuenta.solicitud_estado === 'RECHAZADA' && <Insignia tono="alta" texto="Solicitud rechazada" />}
+            {!cuenta.solicitud_estado || cuenta.solicitud_estado === 'APROBADA' ? (
+              <>
+                <Insignia tono={cuenta.activo ? 'ok' : 'neutro'} texto={cuenta.activo ? 'Activo' : 'Desactivado'} />
+                <button
+                  type="button"
+                  className={cuenta.activo ? 'boton secundario peligro' : 'boton secundario'}
+                  disabled={enviando === cuenta.id || (cuenta.es_yo && cuenta.activo)}
+                  onClick={() => cambiar(cuenta)}
+                  title={cuenta.es_yo && cuenta.activo ? 'No puedes desactivar tu propia cuenta' : undefined}
+                >
+                  {cuenta.activo ? 'Desactivar' : 'Activar'}
+                </button>
+              </>
+            ) : null}
           </div>
         </div>
       ))}
@@ -206,7 +220,15 @@ const TIPOS_ACTIVIDAD = [
   {
     clave: 'cuentas',
     etiqueta: 'Cuentas',
-    acciones: ['CUENTA_ESTADO', 'CUENTA_CERRAR_SESIONES', 'BLOQUEO_DESBLOQUEADO', 'AGRONOMO_ESTADO'],
+    acciones: [
+      'CUENTA_ESTADO',
+      'CUENTA_CERRAR_SESIONES',
+      'BLOQUEO_DESBLOQUEADO',
+      'AGRONOMO_ESTADO',
+      'REGISTRO_AGRONOMO',
+      'SOLICITUD_APROBADA',
+      'SOLICITUD_RECHAZADA',
+    ],
     icono: 'persona',
     tono: 'neutro',
   },
@@ -469,9 +491,11 @@ function VistaBrotes() {
 }
 
 function VistaEquipo() {
+  const solicitudes = useCarga(() => obtenerSolicitudes('PENDIENTE'), [], { refrescoMs: 60000 })
   return (
     <>
-      <Cabecera seccion="equipo" />
+      <Cabecera seccion="equipo" actualizado={solicitudes.actualizado} onActualizar={solicitudes.recargar} />
+      <Solicitudes solicitudes={solicitudes} />
       <RendimientoEquipo />
     </>
   )

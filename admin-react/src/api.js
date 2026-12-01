@@ -62,26 +62,27 @@ function mensajeDeError(cuerpo) {
   return typeof primero === 'string' ? primero : 'No se pudo guardar el cambio.'
 }
 
-// Envía un cambio en JSON. Django exige el token CSRF en los cambios.
-async function enviarJson(ruta, datos) {
+// Envía un cuerpo ya preparado (JSON o formulario). Django exige el token CSRF en los cambios.
+async function enviarCuerpo(ruta, cuerpo, cabeceras = {}) {
   let respuesta
   try {
     respuesta = await fetch(ruta, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-CSRFToken': obtenerCookie('csrftoken'),
-      },
-      body: JSON.stringify(datos),
+      headers: { Accept: 'application/json', 'X-CSRFToken': obtenerCookie('csrftoken'), ...cabeceras },
+      body: cuerpo,
     })
   } catch {
     throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa que Django esté corriendo.')
   }
-  const cuerpo = await respuesta.json().catch(() => ({}))
-  if (!respuesta.ok) throw new ErrorApi(respuesta.status, mensajeDeError(cuerpo))
-  return cuerpo
+  const datos = await respuesta.json().catch(() => ({}))
+  if (!respuesta.ok) throw new ErrorApi(respuesta.status, mensajeDeError(datos))
+  return datos
+}
+
+// Envía un cambio en JSON
+async function enviarJson(ruta, datos) {
+  return enviarCuerpo(ruta, JSON.stringify(datos), { 'Content-Type': 'application/json' })
 }
 
 // Envía la decisión del agrónomo sobre un diagnóstico.
@@ -103,6 +104,9 @@ export const iniciarSesion = (usuario, clave, como) =>
   enviarJson('/api/login/', { usuario, clave, como })
 
 export const cerrarSesion = () => enviarJson('/api/logout/', {})
+
+// Solicitud de acceso de un agrónomo. Va en formulario porque incluye la constancia.
+export const registrarAgronomo = (formulario) => enviarCuerpo('/api/registro/agronomo/', formulario)
 
 // ---- Funciones del administrador ----
 
@@ -146,6 +150,18 @@ export const obtenerComunicados = () => pedir('/api/administracion/comunicados/'
 export const obtenerParcelasMapa = () => pedir('/api/administracion/parcelas/')
 
 export const crearComunicado = (datos) => enviarJson('/api/administracion/comunicados/', datos)
+
+// Solicitudes de agrónomos: el administrador las aprueba o rechaza
+export const obtenerSolicitudes = (estado = 'PENDIENTE') =>
+  pedir(`/api/administracion/solicitudes/?estado=${encodeURIComponent(estado)}`)
+
+export const aprobarSolicitud = (id) =>
+  enviarJson(`/api/administracion/solicitudes/${encodeURIComponent(id)}/aprobar/`, {})
+
+export const rechazarSolicitud = (id, motivo) =>
+  enviarJson(`/api/administracion/solicitudes/${encodeURIComponent(id)}/rechazar/`, { motivo })
+
+export const urlConstancia = (id) => `/api/administracion/solicitudes/${encodeURIComponent(id)}/constancia/`
 
 export const desactivarComunicado = (id) =>
   enviarJson(`/api/administracion/comunicados/${encodeURIComponent(id)}/desactivar/`, {})

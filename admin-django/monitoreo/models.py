@@ -277,3 +277,44 @@ class Comunicado(models.Model):
 
     def __str__(self):
         return self.titulo
+
+
+class SolicitudAgronomo(models.Model):
+    """Registro de un agrónomo que pide acceso al panel. Su cuenta queda inactiva hasta que un administrador la apruebe."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        APROBADA = "APROBADA", "Aprobada"
+        RECHAZADA = "RECHAZADA", "Rechazada"
+
+    id = models.CharField(
+        max_length=100,
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+    usuario = models.OneToOneField(
+        Usuario,
+        on_delete=models.CASCADE,
+        related_name="solicitud_agronomo"
+    )
+    cip = models.CharField(max_length=8, unique=True)
+    especialidad = models.CharField(max_length=120, blank=True, default="")
+    constancia = models.FileField(upload_to="constancias/%Y/%m/", max_length=255)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    motivo_rechazo = models.CharField(max_length=300, blank=True, default="")
+    creada = models.DateTimeField(default=timezone.now)
+    revisada = models.DateTimeField(null=True, blank=True)
+    revisado_por = models.ForeignKey(
+        Usuario,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="solicitudes_revisadas",
+    )
+
+    class Meta:
+        ordering = ["creada"]
+
+    def __str__(self):
+        return f"Solicitud de {self.usuario.username} ({self.estado})"

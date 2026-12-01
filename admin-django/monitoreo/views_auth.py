@@ -6,6 +6,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .views_registro import mensaje_de_cuenta_pendiente
 from .seguridad import (
     esta_bloqueado,
     ip_del_cliente,
@@ -56,6 +57,11 @@ class LoginView(APIView):
 
         usuario = authenticate(request, username=usuario_txt, password=clave)
         if usuario is None:
+            # Una solicitud de agrónomo sin aprobar no cuenta como intento fallido si la clave es correcta
+            pendiente = mensaje_de_cuenta_pendiente(usuario_txt, clave)
+            if pendiente:
+                registrar_evento("LOGIN_RECHAZADO", ip=ip, detalle=f"Usuario: {usuario_txt}. Solicitud sin aprobar")
+                return Response({"detail": pendiente}, status=403)
             registrar_fallo(usuario_txt, ip)
             registrar_evento("LOGIN_FALLIDO", ip=ip, detalle=f"Usuario: {usuario_txt}")
             return Response({"detail": "Usuario o contraseña incorrectos."}, status=401)
