@@ -101,7 +101,7 @@ class ClienteApiHttp(
                     id = fila.getString("id"),
                     estadoRevision = fila.getString("estadoRevision"),
                     etiquetaValidada = fila.optString("etiquetaValidada", "").ifBlank { null },
-                    observacionAgronomo = fila.optString("observacionAgronomo", "").ifBlank { null },
+                    observacionAgronomo = if (fila.isNull("observacionAgronomo")) null else fila.optString("observacionAgronomo", "").ifBlank { null },
                     fechaRevisionMillis = fila.optString("fechaRevision", "")
                         .takeIf { it.isNotBlank() }
                         ?.let { FechaIso.haciaMillis(it) }

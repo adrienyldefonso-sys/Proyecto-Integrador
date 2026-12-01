@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { formatearFecha } from '../formato'
-import ErrorCarga from './ErrorCarga'
-import EstadoVacio from './EstadoVacio'
-import Esqueleto from './Esqueleto'
-import Insignia from './Insignia'
-import MapaLeaflet from './MapaLeaflet'
+import { formatearFecha } from '../../lib/formato'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import Insignia from '../../componentes/comunes/Insignia'
+import MapaLeaflet from '../../componentes/mapas/MapaLeaflet'
 
 const OPCIONES_DIAS = [
   [7, '7 días'],

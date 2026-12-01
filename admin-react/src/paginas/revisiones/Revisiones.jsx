@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { decidirRevision, obtenerRevisiones, obtenerSesion } from '../api'
+import { decidirRevision, obtenerRevisiones, obtenerSesion } from '../../lib/api'
 import {
   OPCIONES_PLAGA,
   estadoRevision,
@@ -7,15 +7,15 @@ import {
   formatearFecha,
   nombrePlaga,
   textoRelativo,
-} from '../formato'
-import { useCarga } from '../hooks/useCarga'
-import EncabezadoPagina from './EncabezadoPagina'
-import ErrorCarga from './ErrorCarga'
-import EstadoVacio from './EstadoVacio'
-import Esqueleto from './Esqueleto'
-import FotoEvidencia from './FotoEvidencia'
-import Icono from './Icono'
-import Insignia from './Insignia'
+} from '../../lib/formato'
+import { useCarga } from '../../hooks/useCarga'
+import EncabezadoPagina from '../../componentes/comunes/EncabezadoPagina'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import FotoEvidencia from '../../componentes/comunes/FotoEvidencia'
+import Icono from '../../componentes/comunes/Icono'
+import Insignia from '../../componentes/comunes/Insignia'
 
 const FILTROS = [
   ['pendientes', 'Pendientes'],

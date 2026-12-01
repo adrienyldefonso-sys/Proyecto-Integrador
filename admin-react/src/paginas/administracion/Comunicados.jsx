@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { crearComunicado, desactivarComunicado, eliminarComunicado, obtenerComunicados, obtenerParcelasMapa } from '../api'
-import { textoRelativo } from '../formato'
-import { useCarga } from '../hooks/useCarga'
-import EstadoVacio from './EstadoVacio'
-import ErrorCarga from './ErrorCarga'
-import Esqueleto from './Esqueleto'
-import Insignia from './Insignia'
-import MapaZona from './MapaZona'
+import { crearComunicado, desactivarComunicado, eliminarComunicado, obtenerComunicados, obtenerParcelasMapa } from '../../lib/api'
+import { textoRelativo } from '../../lib/formato'
+import { useCarga } from '../../hooks/useCarga'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import Insignia from '../../componentes/comunes/Insignia'
+import MapaZona from '../../componentes/mapas/MapaZona'
 
 const TITULO_MAX = 120
 const MENSAJE_MAX = 500

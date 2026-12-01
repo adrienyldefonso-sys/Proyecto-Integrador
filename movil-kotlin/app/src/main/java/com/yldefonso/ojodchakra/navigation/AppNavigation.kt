@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -45,12 +46,14 @@ fun AppNavigation() {
     val cameraViewModel: CameraViewModel = viewModel()
     val contexto = LocalContext.current
     val entradaActual by navController.currentBackStackEntryAsState()
+    val conectado by com.yldefonso.ojodchakra.red.EstadoRed.conectado.collectAsState()
     val rutaActual = entradaActual?.destination?.route
 
     // La barra inferior solo aparece en los apartados principales: Inicio, Parcelas, Historial y Perfil
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { com.yldefonso.ojodchakra.ui.componentes.BannerConexion(conectado = conectado) },
         bottomBar = {
             if (rutaActual in RUTAS_CON_BARRA) {
                 BarraNavegacion(

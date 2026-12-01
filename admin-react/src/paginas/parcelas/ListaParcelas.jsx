@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { URGENCIAS, textoConteo } from '../formato'
-import EstadoVacio from './EstadoVacio'
-import Esqueleto from './Esqueleto'
-import Icono from './Icono'
-import Insignia from './Insignia'
+import { URGENCIAS, textoConteo } from '../../lib/formato'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import Icono from '../../componentes/comunes/Icono'
+import Insignia from '../../componentes/comunes/Insignia'
 
 export default function ListaParcelas({ parcelas, cargando, seleccionId, niveles, onSeleccionar }) {
   const [busqueda, setBusqueda] = useState('')

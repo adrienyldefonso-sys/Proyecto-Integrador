@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { registrarAgronomo } from '../api'
-import { errorDeRegistro } from '../registro'
-import Flecha from './Flecha'
+import { registrarAgronomo } from '../../lib/api'
+import { errorDeRegistro } from '../../lib/registro'
+import Flecha from '../../componentes/comunes/Flecha'
 
 const VACIO = {
   usuario: '',

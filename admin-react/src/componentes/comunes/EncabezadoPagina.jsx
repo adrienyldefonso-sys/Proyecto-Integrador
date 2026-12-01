@@ -1,4 +1,4 @@
-import { formatearHora } from '../formato'
+import { formatearHora } from '../../lib/formato'
 import Icono from './Icono'
 import Paisaje from './Paisaje'
 

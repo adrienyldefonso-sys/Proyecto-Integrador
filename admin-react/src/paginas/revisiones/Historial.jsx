@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { obtenerHistorial } from '../api'
+import { obtenerHistorial } from '../../lib/api'
 import {
   distribucionPlagas,
   estadoRevision,
@@ -11,15 +11,15 @@ import {
   rangoRapido,
   textoRelativo,
   tonoDe,
-} from '../formato'
-import { useCarga } from '../hooks/useCarga'
-import ErrorCarga from './ErrorCarga'
-import EstadoVacio from './EstadoVacio'
-import Esqueleto from './Esqueleto'
-import FotoEvidencia from './FotoEvidencia'
-import Icono from './Icono'
-import Insignia from './Insignia'
-import MetaParcela from './MetaParcela'
+} from '../../lib/formato'
+import { useCarga } from '../../hooks/useCarga'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import FotoEvidencia from '../../componentes/comunes/FotoEvidencia'
+import Icono from '../../componentes/comunes/Icono'
+import Insignia from '../../componentes/comunes/Insignia'
+import MetaParcela from '../../componentes/comunes/MetaParcela'
 
 const REFRESCO_MS = 30000
 

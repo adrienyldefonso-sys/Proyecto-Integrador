@@ -1,4 +1,4 @@
-import { esSinAcceso } from '../api'
+import { esSinAcceso } from '../../lib/api'
 import AvisoAcceso from './AvisoAcceso'
 import Icono from './Icono'
 

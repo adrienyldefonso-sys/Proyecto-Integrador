@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { rutaDeFoto } from '../formato'
+import { rutaDeFoto } from '../../lib/formato'
 import Icono from './Icono'
 
 export default function FotoEvidencia({ url, descripcion }) {

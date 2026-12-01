@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { construirRuta, parsearRuta } from '../ruta'
+import { construirRuta, parsearRuta } from '../lib/ruta'
 
 export function useRuta() {
   const [hash, setHash] = useState(() => window.location.hash)

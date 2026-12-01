@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { construirRuta } from '../ruta'
-import { LEMA_ROL, SECCIONES_ADMINISTRADOR, SECCIONES_AGRONOMO } from '../roles'
+import { construirRuta } from '../../lib/ruta'
+import { LEMA_ROL, SECCIONES_ADMINISTRADOR, SECCIONES_AGRONOMO } from '../../lib/roles'
 import Icono from './Icono'
 import Marca from './Marca'
 

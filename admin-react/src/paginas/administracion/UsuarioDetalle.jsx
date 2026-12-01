@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { cambiarEstadoUsuario, cerrarSesionesUsuario, obtenerUsuario } from '../api'
-import { formatearFecha, nombrePlaga, textoRelativo } from '../formato'
-import { useCarga } from '../hooks/useCarga'
-import { inicialesDe } from '../usuarios'
-import EstadoVacio from './EstadoVacio'
-import ErrorCarga from './ErrorCarga'
-import Esqueleto from './Esqueleto'
-import Insignia from './Insignia'
+import { cambiarEstadoUsuario, cerrarSesionesUsuario, obtenerUsuario } from '../../lib/api'
+import { formatearFecha, nombrePlaga, textoRelativo } from '../../lib/formato'
+import { useCarga } from '../../hooks/useCarga'
+import { inicialesDe } from '../../lib/usuarios'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import Insignia from '../../componentes/comunes/Insignia'
 
 // Textos de la confirmación antes de cambiar algo que el agricultor siente de inmediato
 const CONFIRMACIONES = {

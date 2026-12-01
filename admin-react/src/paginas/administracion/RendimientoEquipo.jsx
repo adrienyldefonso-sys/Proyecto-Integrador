@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { obtenerRendimiento } from '../api'
-import { useCarga } from '../hooks/useCarga'
-import EstadoVacio from './EstadoVacio'
-import ErrorCarga from './ErrorCarga'
-import Esqueleto from './Esqueleto'
-import { GraficoBarras, GraficoDona } from './Graficos'
+import { obtenerRendimiento } from '../../lib/api'
+import { useCarga } from '../../hooks/useCarga'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import { GraficoBarras, GraficoDona } from '../../componentes/comunes/Graficos'
 
 const OPCIONES_DIAS = [
   [7, '7 días'],

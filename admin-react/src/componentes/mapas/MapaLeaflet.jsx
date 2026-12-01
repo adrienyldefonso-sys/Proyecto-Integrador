@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useTemaOscuro } from '../hooks/useTemaOscuro'
-import { zonaMasDensa } from '../vista'
+import { useTemaOscuro } from '../../hooks/useTemaOscuro'
+import { zonaMasDensa } from '../../lib/vista'
 
 // Mapas sin clave: calles de OpenStreetMap para el modo claro, y el mapa gris oscuro de Esri para el oscuro.
 // En el oscuro, la capa de nombres (Reference) va encima del fondo para que se lean las ciudades y calles.
