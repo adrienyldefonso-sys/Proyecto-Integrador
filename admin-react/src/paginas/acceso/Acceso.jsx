@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { iniciarSesion } from '../api'
+import { iniciarSesion } from '../../lib/api'
 import ArteAcceso from './ArteAcceso'
-import Flecha from './Flecha'
-import Marca from './Marca'
+import Flecha from '../../componentes/comunes/Flecha'
+import Marca from '../../componentes/comunes/Marca'
 import RegistroAgronomo from './RegistroAgronomo'
 
 const OPCIONES = [

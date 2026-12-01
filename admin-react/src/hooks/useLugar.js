@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { nombreDeLugar } from '../lugar'
+import { nombreDeLugar } from '../lib/lugar'
 
 // Nombre del lugar más cercano a un punto, con OpenStreetMap (Nominatim).
 // Espera un momento para no pedir el nombre con cada pequeño movimiento del centro.

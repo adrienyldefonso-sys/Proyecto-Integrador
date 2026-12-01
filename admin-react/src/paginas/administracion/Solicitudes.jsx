@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { aprobarSolicitud, rechazarSolicitud, urlConstancia } from '../api'
-import { formatearFecha, textoRelativo } from '../formato'
-import EstadoVacio from './EstadoVacio'
-import ErrorCarga from './ErrorCarga'
-import Esqueleto from './Esqueleto'
-import Icono from './Icono'
+import { aprobarSolicitud, rechazarSolicitud, urlConstancia } from '../../lib/api'
+import { formatearFecha, textoRelativo } from '../../lib/formato'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import Icono from '../../componentes/comunes/Icono'
 
 const MOTIVO_MINIMO = 5
 

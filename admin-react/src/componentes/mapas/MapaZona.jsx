@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { useLugar } from '../hooks/useLugar'
-import { COLOR_OTROS, colorDeAgricultores, resumenZona } from '../zona'
-import EstadoVacio from './EstadoVacio'
+import { useLugar } from '../../hooks/useLugar'
+import { COLOR_OTROS, colorDeAgricultores, resumenZona } from '../../lib/zona'
+import EstadoVacio from '../comunes/EstadoVacio'
 import MapaLeaflet from './MapaLeaflet'
 
 function textoDeLugar(lugar) {

@@ -1,13 +1,13 @@
-import { obtenerAlertas } from '../api'
-import { URGENCIAS, formatearConfianza, nombrePlaga, porcentaje, textoRelativo } from '../formato'
-import { useCarga } from '../hooks/useCarga'
-import EncabezadoPagina from './EncabezadoPagina'
-import ErrorCarga from './ErrorCarga'
-import EstadoVacio from './EstadoVacio'
-import Esqueleto from './Esqueleto'
-import Icono from './Icono'
-import Insignia from './Insignia'
-import MetaParcela from './MetaParcela'
+import { obtenerAlertas } from '../../lib/api'
+import { URGENCIAS, formatearConfianza, nombrePlaga, porcentaje, textoRelativo } from '../../lib/formato'
+import { useCarga } from '../../hooks/useCarga'
+import EncabezadoPagina from '../../componentes/comunes/EncabezadoPagina'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import EstadoVacio from '../../componentes/comunes/EstadoVacio'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
+import Icono from '../../componentes/comunes/Icono'
+import Insignia from '../../componentes/comunes/Insignia'
+import MetaParcela from '../../componentes/comunes/MetaParcela'
 
 const REFRESCO_MS = 60000
 const NIVELES = ['ALTA', 'MEDIA', 'SIN_ALERTA']

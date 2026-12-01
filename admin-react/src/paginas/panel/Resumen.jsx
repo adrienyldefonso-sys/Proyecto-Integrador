@@ -1,11 +1,11 @@
-import { obtenerMetricas } from '../api'
-import { URGENCIAS, formatearConfianza, formatearHora, nombrePlaga, porcentaje, textoRelativo } from '../formato'
-import { useCarga } from '../hooks/useCarga'
-import EncabezadoPagina from './EncabezadoPagina'
-import Icono from './Icono'
-import Paisaje from './Paisaje'
-import ErrorCarga from './ErrorCarga'
-import Esqueleto from './Esqueleto'
+import { obtenerMetricas } from '../../lib/api'
+import { URGENCIAS, formatearConfianza, formatearHora, nombrePlaga, porcentaje, textoRelativo } from '../../lib/formato'
+import { useCarga } from '../../hooks/useCarga'
+import EncabezadoPagina from '../../componentes/comunes/EncabezadoPagina'
+import Icono from '../../componentes/comunes/Icono'
+import Paisaje from '../../componentes/comunes/Paisaje'
+import ErrorCarga from '../../componentes/comunes/ErrorCarga'
+import Esqueleto from '../../componentes/comunes/Esqueleto'
 
 const REFRESCO_MS = 60000
 const NIVELES = ['ALTA', 'MEDIA', 'SIN_ALERTA']

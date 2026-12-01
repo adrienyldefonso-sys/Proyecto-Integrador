@@ -1,4 +1,4 @@
-import { segmentosDona, totalFila } from '../graficos'
+import { segmentosDona, totalFila } from '../../lib/graficos'
 import EstadoVacio from './EstadoVacio'
 
 const RADIO_DONA = 52
