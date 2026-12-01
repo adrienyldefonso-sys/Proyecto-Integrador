@@ -56,6 +56,15 @@ import com.yldefonso.ojodchakra.ui.componentes.Insignia
 import com.yldefonso.ojodchakra.ui.componentes.Tarjeta
 import com.yldefonso.ojodchakra.ui.componentes.TipoEstado
 import com.yldefonso.ojodchakra.ui.theme.LocalColoresApp
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.sp
+import com.yldefonso.ojodchakra.ui.componentes.EtiquetaSeccion
+import com.yldefonso.ojodchakra.ui.componentes.colorDeEstado
+import com.yldefonso.ojodchakra.ui.componentes.tipoDeSeveridad
+import java.util.Calendar
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -66,7 +75,7 @@ import java.util.TimeZone
 @Composable
 fun HistoryScreen(
     onReporteClick: (String) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     viewModel: HistoryViewModel = viewModel()
 ) {
     val diagnosticos by viewModel.diagnosticos.collectAsState()
@@ -118,6 +127,8 @@ fun HistoryScreen(
                 )
             }
         } else {
+            // Agrupa por día manteniendo el orden de la lista (los más recientes primero)
+            val grupos = remember(diagnosticos) { diagnosticos.groupBy { etiquetaDia(it.fechaCaptura) } }
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -128,11 +139,17 @@ fun HistoryScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(diagnosticos, key = { it.id }) { diagnostico ->
-                    ReporteItem(
-                        diagnostico = diagnostico,
-                        onClick = { onReporteClick(diagnostico.id) }
-                    )
+                item(key = "resumen") { ResumenHistorial(diagnosticos) }
+                grupos.forEach { (dia, lista) ->
+                    item(key = "dia-$dia") {
+                        EtiquetaSeccion(dia, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    items(lista, key = { it.id }) { diagnostico ->
+                        ReporteItem(
+                            diagnostico = diagnostico,
+                            onClick = { onReporteClick(diagnostico.id) }
+                        )
+                    }
                 }
             }
         }
@@ -168,9 +185,70 @@ fun HistoryScreen(
     }
 }
 
+/** Resumen del historial: total, pendientes de enviar y reportes con alguna plaga. */
+@Composable
+private fun ResumenHistorial(diagnosticos: List<Diagnostico>) {
+    val porEnviar = diagnosticos.count { it.estadoSincronizacion == "PENDIENTE" }
+    val conPlaga = diagnosticos.count { it.plagaDetectada != PLAGA_SANA }
+    val colores = LocalColoresApp.current
+    Tarjeta(modifier = Modifier.fillMaxWidth(), padding = 0.dp) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            CifraResumen("Reportes", diagnosticos.size, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+            DivisorVertical()
+            CifraResumen(
+                "Por enviar",
+                porEnviar,
+                if (porEnviar > 0) colores.alertaTexto else MaterialTheme.colorScheme.onSurface,
+                Modifier.weight(1f)
+            )
+            DivisorVertical()
+            CifraResumen(
+                "Con plaga",
+                conPlaga,
+                if (conPlaga > 0) colores.peligroTexto else MaterialTheme.colorScheme.onSurface,
+                Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CifraResumen(etiqueta: String, valor: Int, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    Column(
+        modifier = modifier.padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = valor.toString(), style = MaterialTheme.typography.headlineMedium, color = color)
+        Text(
+            text = etiqueta.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun DivisorVertical() {
+    Box(
+        modifier = Modifier
+            .padding(vertical = 14.dp)
+            .width(1.dp)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.outlineVariant)
+    )
+}
+
 @Composable
 private fun ReporteItem(diagnostico: Diagnostico, onClick: () -> Unit) {
     val pendiente = diagnostico.estadoSincronizacion == "PENDIENTE"
+    val esSana = diagnostico.plagaDetectada == PLAGA_SANA
+    val tipo = when {
+        esSana -> TipoEstado.EXITO
+        tipoDeSeveridad(diagnostico.nivelSeveridad) == TipoEstado.NEUTRO -> TipoEstado.ALERTA
+        else -> tipoDeSeveridad(diagnostico.nivelSeveridad)
+    }
+    val (_, tinteTipo) = colorDeEstado(tipo)
+    val confianza = if (diagnostico.confianza <= 1f) diagnostico.confianza * 100f else diagnostico.confianza
 
     Tarjeta(
         modifier = Modifier.fillMaxWidth(),
@@ -178,60 +256,127 @@ private fun ReporteItem(diagnostico: Diagnostico, onClick: () -> Unit) {
         padding = 12.dp
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FotoReporte(
-                ruta = diagnostico.rutaFoto,
-                ladoMaximo = 200,
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(16.dp))
-            )
+            // Foto con una marca del estado de la hoja en la esquina
+            Box {
+                FotoReporte(
+                    ruta = diagnostico.rutaFoto,
+                    ladoMaximo = 200,
+                    modifier = Modifier
+                        .size(84.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 5.dp, y = 5.dp)
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(3.dp)
+                        .clip(CircleShape)
+                        .background(tinteTipo),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (esSana) IconosOjoD.Salud else IconosOjoD.Ciencia,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = diagnostico.plagaEnEspanol,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 23.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = IconosOjoD.Reloj,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = formatearFecha(diagnostico.fechaCaptura),
+                        text = "${horaDe(diagnostico.fechaCaptura)} · ${confianza.roundToInt()} % de confianza",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(9.dp))
 
-                Insignia(
-                    texto = textoEstado(diagnostico.estadoSincronizacion),
-                    tipo = if (pendiente) TipoEstado.ALERTA else TipoEstado.EXITO,
-                    icono = if (pendiente) IconosOjoD.Sincronizar else IconosOjoD.NubeOk
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Insignia(
+                        texto = if (pendiente) "Por enviar" else "Enviado",
+                        tipo = if (pendiente) TipoEstado.ALERTA else TipoEstado.EXITO,
+                        icono = if (pendiente) IconosOjoD.Sincronizar else IconosOjoD.NubeOk
+                    )
+                    if (diagnostico.estadoRevision != "NINGUNA") {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Insignia(
+                            texto = if (diagnostico.estadoRevision == "SOLICITADA") "En revisión" else "Revisado",
+                            tipo = TipoEstado.INFO,
+                            icono = IconosOjoD.Agronomo
+                        )
+                    }
+                }
             }
 
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                contentDescription = "Ver detalle",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp)
-            )
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = IconosOjoD.Siguiente,
+                    contentDescription = "Ver detalle",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
+
+private const val PLAGA_SANA = "Potato___healthy"
+private val ZONA_LIMA: TimeZone = TimeZone.getTimeZone("America/Lima")
+
+/** "Hoy", "Ayer" o la fecha completa, por ejemplo "Domingo 30 de noviembre". */
+private fun etiquetaDia(milisegundos: Long): String {
+    val hoy = Calendar.getInstance(ZONA_LIMA)
+    val ayer = Calendar.getInstance(ZONA_LIMA).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    val fecha = Calendar.getInstance(ZONA_LIMA).apply { timeInMillis = milisegundos }
+    fun mismoDia(a: Calendar, b: Calendar) =
+        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    return when {
+        mismoDia(fecha, hoy) -> "Hoy"
+        mismoDia(fecha, ayer) -> "Ayer"
+        else -> SimpleDateFormat("EEEE d 'de' MMMM", Locale("es", "PE"))
+            .apply { timeZone = ZONA_LIMA }
+            .format(Date(milisegundos))
+            .replaceFirstChar { it.uppercase() }
+    }
+}
+
+private fun horaDe(milisegundos: Long): String =
+    SimpleDateFormat("HH:mm", Locale("es", "PE")).apply { timeZone = ZONA_LIMA }.format(Date(milisegundos))
 
 // ---- UTILIDADES COMPARTIDAS CON EL DETALLE ----
 

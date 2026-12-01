@@ -213,7 +213,7 @@ fun ParcelaFormScreen(
                     texto = it,
                     tipo = if (it.startsWith("Revisa") || it.startsWith("No se") || it.startsWith("Sin permiso"))
                         TipoEstado.ALERTA else TipoEstado.INFO,
-                    icono = Icons.Default.Check
+                    icono = IconosOjoD.Verificado
                 )
             }
         }

@@ -1,8 +1,19 @@
 package com.yldefonso.ojodchakra.ui.componentes
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,20 +44,53 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yldefonso.ojodchakra.ui.iconos.IconosOjoD
 import com.yldefonso.ojodchakra.ui.theme.LocalColoresApp
 import kotlin.math.PI
 import kotlin.math.sin
 
 /** Tipos de estado con color semántico (éxito, alerta, peligro, información o neutro). */
 enum class TipoEstado { EXITO, ALERTA, PELIGRO, INFO, NEUTRO }
+
+/** Dorado de cosecha: acento de títulos y detalles, igual en ambos temas. */
+val DoradoMarca = Color(0xFFE8C26A)
+
+/** Formas de la app: tarjetas amplias, controles medianos y detalles pequeños. */
+val FormaTarjeta = RoundedCornerShape(26.dp)
+val FormaControl = RoundedCornerShape(18.dp)
+val FormaIcono = RoundedCornerShape(14.dp)
+
+/** Dice si el tema activo es oscuro, según la luminosidad del fondo. */
+@Composable
+fun temaOscuro(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+/**
+ * Sombra suave teñida de verde, como la luz que pasa entre hojas.
+ * En modo oscuro casi no se ve, por eso las tarjetas llevan además un borde fino.
+ */
+@Composable
+fun Modifier.sombraSuave(forma: Shape = FormaTarjeta, elevacion: Dp = 14.dp): Modifier {
+    val tono = if (temaOscuro()) Color.Black else MaterialTheme.colorScheme.primary
+    return this.shadow(
+        elevation = elevacion,
+        shape = forma,
+        clip = false,
+        ambientColor = tono.copy(alpha = 0.18f),
+        spotColor = tono.copy(alpha = 0.28f)
+    )
+}
 
 /** Líneas de nivel de terreno: el motivo visual de la app. Se dibuja sin imágenes. */
 @Composable
@@ -72,8 +116,8 @@ fun FondoCurvasNivel(modifier: Modifier = Modifier, color: Color) {
 }
 
 /**
- * Banda superior de todas las pantallas: flecha de volver a la izquierda, título centrado
- * y acciones a la derecha, sobre el fondo de curvas de nivel.
+ * Banda superior de las pantallas: botón de volver, título en serif alineado a la izquierda
+ * con un trazo dorado debajo, y acciones a la derecha. Lleva las curvas de nivel de fondo.
  */
 @Composable
 fun EncabezadoPantalla(
@@ -83,94 +127,112 @@ fun EncabezadoPantalla(
     acciones: @Composable () -> Unit = {}
 ) {
     val colores = LocalColoresApp.current
-    Surface(
-        color = colores.bandaFondo,
-        contentColor = colores.bandaTexto,
-        shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Box {
-            FondoCurvasNivel(
-                modifier = Modifier.matchParentSize(),
-                color = colores.bandaTexto.copy(alpha = 0.08f)
+    val forma = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .sombraSuave(forma, elevacion = 10.dp)
+            .clip(forma)
+            .background(
+                Brush.verticalGradient(
+                    listOf(colores.bandaFondo, colores.bandaFondo.copy(red = colores.bandaFondo.red * 0.78f, green = colores.bandaFondo.green * 0.82f, blue = colores.bandaFondo.blue * 0.8f))
+                )
             )
-            Row(
-                modifier = Modifier
-                    .statusBarsPadding()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    if (onVolver != null) {
-                        IconButton(
-                            onClick = onVolver,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(colores.bandaTexto.copy(alpha = 0.14f))
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Volver",
-                                tint = colores.bandaTexto
-                            )
-                        }
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        FondoCurvasNivel(
+            modifier = Modifier.matchParentSize(),
+            color = colores.bandaTexto.copy(alpha = 0.07f)
+        )
+        Row(
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onVolver != null) {
+                IconButton(
+                    onClick = onVolver,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, colores.bandaTexto.copy(alpha = 0.28f), CircleShape)
+                        .background(colores.bandaTexto.copy(alpha = 0.08f))
                 ) {
+                    Icon(
+                        imageVector = IconosOjoD.Volver,
+                        contentDescription = "Volver",
+                        tint = colores.bandaTexto
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+            } else {
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = titulo,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colores.bandaTexto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(5.dp))
+                Box(
+                    modifier = Modifier
+                        .size(width = 28.dp, height = 3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(DoradoMarca)
+                )
+                if (subtitulo != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = titulo,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colores.bandaTexto,
-                        textAlign = TextAlign.Center,
+                        text = subtitulo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colores.bandaTexto.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (subtitulo != null) {
-                        Text(
-                            text = subtitulo,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colores.bandaTexto.copy(alpha = 0.78f),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
-                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    acciones()
-                }
+            }
+            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                acciones()
             }
         }
     }
 }
 
-/** Etiqueta de sección: barra de color de marca y título en sentence case. */
+/** Etiqueta de sección: texto en mayúsculas espaciadas y una línea fina que llega al borde. */
 @Composable
 fun EtiquetaSeccion(texto: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.padding(start = 2.dp, top = 8.dp, bottom = 2.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 2.dp, top = 8.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(width = 4.dp, height = 16.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.primary)
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.secondary)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = texto,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onBackground
+            text = texto.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant)
         )
     }
 }
 
-/** Tarjeta plana con borde: sin sombras ni brillos. Si recibe [onClick], es tocable. */
+/** Tarjeta con sombra suave y borde fino. Si recibe [onClick], es tocable. */
 @Composable
 fun Tarjeta(
     modifier: Modifier = Modifier,
@@ -178,27 +240,24 @@ fun Tarjeta(
     padding: Dp = 16.dp,
     contenido: @Composable () -> Unit
 ) {
-    val forma = RoundedCornerShape(28.dp)
-    val borde: BorderStroke? = null
+    val borde = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
     val columna: @Composable () -> Unit = {
         Column(modifier = Modifier.padding(padding)) { contenido() }
     }
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            modifier = modifier,
-            shape = forma,
+            modifier = modifier.sombraSuave(FormaTarjeta),
+            shape = FormaTarjeta,
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 2.dp,
             border = borde,
             content = columna
         )
     } else {
         Surface(
-            modifier = modifier,
-            shape = forma,
+            modifier = modifier.sombraSuave(FormaTarjeta),
+            shape = FormaTarjeta,
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 2.dp,
             border = borde,
             content = columna
         )
@@ -217,8 +276,9 @@ fun IconoContenedor(
     Box(
         modifier = modifier
             .size(tamano)
-            .clip(RoundedCornerShape(18.dp))
-            .background(fondo),
+            .clip(FormaIcono)
+            .background(fondo)
+            .border(1.dp, tinte.copy(alpha = 0.12f), FormaIcono),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -243,7 +303,7 @@ fun colorDeEstado(tipo: TipoEstado): Pair<Color, Color> {
     }
 }
 
-/** Indicador de estado: punto o ícono con el texto en el color del estado, sin caja. */
+/** Indicador de estado: pastilla con el color del estado, con punto o ícono. */
 @Composable
 fun Insignia(
     texto: String,
@@ -251,9 +311,12 @@ fun Insignia(
     modifier: Modifier = Modifier,
     icono: ImageVector? = null
 ) {
-    val (_, tinte) = colorDeEstado(tipo)
+    val (fondo, tinte) = colorDeEstado(tipo)
     Row(
-        modifier = modifier,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(fondo)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icono != null) {
@@ -261,20 +324,20 @@ fun Insignia(
                 imageVector = icono,
                 contentDescription = null,
                 tint = tinte,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(15.dp)
             )
         } else {
             Box(
                 modifier = Modifier
-                    .size(8.dp)
+                    .size(7.dp)
                     .clip(CircleShape)
                     .background(tinte)
             )
         }
-        Spacer(modifier = Modifier.width(7.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = texto,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = tinte,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -282,7 +345,95 @@ fun Insignia(
     }
 }
 
-/** Botón principal: ancho completo, color de marca y ícono opcional. */
+/** Verdes de la marca para los botones: igual en modo claro y oscuro. */
+val VerdeBotonClaro = Color(0xFF4A9B5E)
+val VerdeBotonMedio = Color(0xFF2B6E3D)
+val VerdeBotonSombra = Color(0xFF0E3318)
+val VerdeBotonPastel = Color(0xFF9ED9A8)
+
+private const val HUNDIDO_X = 3f
+private const val HUNDIDO_Y = 4f
+
+/**
+ * Botón con relieve: una cara de color sobre una sombra sólida desplazada hacia abajo
+ * y a la derecha. Al presionarlo la cara baja hasta la sombra, como un botón físico.
+ */
+@Composable
+private fun BotonRelieve(
+    texto: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    icono: ImageVector?,
+    habilitado: Boolean,
+    alto: Dp,
+    cara: Brush,
+    borde: Color,
+    sombra: Color,
+    contenido: Color
+) {
+    val interaccion = remember { MutableInteractionSource() }
+    val presionado by interaccion.collectIsPressedAsState()
+    val hundido by animateFloatAsState(
+        targetValue = if (presionado && habilitado) 1f else 0f,
+        label = "hundido"
+    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(alto + HUNDIDO_Y.dp)
+            .clickable(
+                interactionSource = interaccion,
+                indication = null,
+                enabled = habilitado,
+                role = Role.Button,
+                onClick = onClick
+            )
+    ) {
+        // Sombra sólida
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(start = HUNDIDO_X.dp, top = HUNDIDO_Y.dp)
+                .clip(FormaControl)
+                .background(sombra)
+        )
+        // Cara del botón
+        Row(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(end = HUNDIDO_X.dp, bottom = HUNDIDO_Y.dp)
+                .offset(x = (HUNDIDO_X * hundido).dp, y = (HUNDIDO_Y * hundido).dp)
+                .clip(FormaControl)
+                .background(cara)
+                .border(1.5.dp, borde, FormaControl)
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icono != null) {
+                Icon(imageVector = icono, contentDescription = null, tint = contenido, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+            }
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+                color = contenido,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** Colores de un botón deshabilitado: plano y apagado, sin el verde de la marca. */
+@Composable
+private fun coloresDeshabilitado(): Triple<Brush, Color, Color> = Triple(
+    SolidColor(MaterialTheme.colorScheme.surfaceVariant),
+    MaterialTheme.colorScheme.outlineVariant,
+    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+)
+
+/** Botón principal: cara en degradado verde claro a verde medio, sobre sombra verde oscuro. */
 @Composable
 fun BotonPrincipal(
     texto: String,
@@ -291,54 +442,74 @@ fun BotonPrincipal(
     icono: ImageVector? = null,
     habilitado: Boolean = true
 ) {
-    Button(
+    val (caraApagada, bordeApagado, textoApagado) = coloresDeshabilitado()
+    BotonRelieve(
+        texto = texto,
         onClick = onClick,
-        enabled = habilitado,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(56.dp),
-        shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp)
-    ) {
-        if (icono != null) {
-            Icon(imageVector = icono, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(10.dp))
-        }
-        Text(text = texto, style = MaterialTheme.typography.labelLarge)
-    }
+        modifier = modifier,
+        icono = icono,
+        habilitado = habilitado,
+        alto = 54.dp,
+        cara = if (habilitado) Brush.verticalGradient(listOf(VerdeBotonClaro, VerdeBotonMedio)) else caraApagada,
+        borde = if (habilitado) VerdeBotonSombra else bordeApagado,
+        sombra = if (habilitado) VerdeBotonSombra else bordeApagado,
+        contenido = if (habilitado) Color.White else textoApagado
+    )
 }
 
-/** Botón secundario con borde de marca. */
+/** Botón secundario: cara clara con borde verde, sobre sombra verde pastel. */
 @Composable
 fun BotonSecundario(
     texto: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icono: ImageVector? = null
+    icono: ImageVector? = null,
+    habilitado: Boolean = true
 ) {
-    OutlinedButton(
+    val oscuro = temaOscuro()
+    val (caraApagada, bordeApagado, textoApagado) = coloresDeshabilitado()
+    BotonRelieve(
+        texto = texto,
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.primary
-        )
-    ) {
-        if (icono != null) {
-            Icon(imageVector = icono, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Text(text = texto, style = MaterialTheme.typography.labelLarge)
-    }
+        modifier = modifier,
+        icono = icono,
+        habilitado = habilitado,
+        alto = 50.dp,
+        cara = if (habilitado) SolidColor(MaterialTheme.colorScheme.surface) else caraApagada,
+        borde = if (habilitado) MaterialTheme.colorScheme.primary else bordeApagado,
+        sombra = when {
+            !habilitado -> bordeApagado
+            oscuro -> VerdeBotonMedio
+            else -> VerdeBotonPastel
+        },
+        contenido = if (habilitado) MaterialTheme.colorScheme.primary else textoApagado
+    )
 }
 
-/** Estado vacío: ícono, título y descripción centrados. */
+/** Botón para acciones delicadas, como cerrar sesión: borde y sombra en el color de error. */
+@Composable
+fun BotonPeligro(
+    texto: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null
+) {
+    val error = MaterialTheme.colorScheme.error
+    BotonRelieve(
+        texto = texto,
+        onClick = onClick,
+        modifier = modifier,
+        icono = icono,
+        habilitado = true,
+        alto = 50.dp,
+        cara = SolidColor(MaterialTheme.colorScheme.surface),
+        borde = error,
+        sombra = error.copy(alpha = 0.35f),
+        contenido = error
+    )
+}
+
+/** Estado vacío: ícono con anillo, título en serif y descripción centrados. */
 @Composable
 fun EstadoVacio(
     icono: ImageVector,
@@ -351,11 +522,19 @@ fun EstadoVacio(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        IconoContenedor(icono = icono, tamano = 64.dp)
-        Spacer(modifier = Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            IconoContenedor(icono = icono, tamano = 68.dp)
+        }
+        Spacer(modifier = Modifier.height(18.dp))
         Text(
             text = titulo,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -382,7 +561,7 @@ fun FilaAjuste(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(horizontal = 6.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconoContenedor(icono = icono, tamano = 42.dp)
@@ -408,7 +587,7 @@ fun FilaAjuste(
         Surface(
             onClick = onClick,
             color = Color.Transparent,
-            shape = RoundedCornerShape(14.dp)
+            shape = FormaControl
         ) { contenido() }
     } else {
         contenido()
@@ -439,15 +618,16 @@ fun SeparadorSuave(modifier: Modifier = Modifier) {
     )
 }
 
-/** Dato con etiqueta pequeña arriba y valor destacado abajo. */
+/** Dato con etiqueta pequeña en mayúsculas arriba y valor destacado abajo. */
 @Composable
 fun DatoEtiquetado(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(
-            text = etiqueta,
-            style = MaterialTheme.typography.bodySmall,
+            text = etiqueta.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = valor,
             style = MaterialTheme.typography.titleMedium,

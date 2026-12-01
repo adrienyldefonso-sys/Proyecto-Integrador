@@ -1,6 +1,15 @@
 package com.yldefonso.ojodchakra.screens.ajustes
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.yldefonso.ojodchakra.R
+import com.yldefonso.ojodchakra.ui.componentes.DoradoMarca
+import com.yldefonso.ojodchakra.ui.componentes.SeparadorSuave
+import com.yldefonso.ojodchakra.ui.theme.LocalColoresApp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
@@ -60,12 +69,22 @@ import com.yldefonso.ojodchakra.ui.componentes.EtiquetaSeccion
 import com.yldefonso.ojodchakra.ui.componentes.FilaAjuste
 import com.yldefonso.ojodchakra.ui.componentes.IconoContenedor
 import com.yldefonso.ojodchakra.ui.componentes.Tarjeta
+import com.yldefonso.ojodchakra.ui.componentes.FormaControl
+import com.yldefonso.ojodchakra.ui.componentes.BotonPeligro
+import com.yldefonso.ojodchakra.ui.componentes.Insignia
+import com.yldefonso.ojodchakra.ui.componentes.TipoEstado
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import com.yldefonso.ojodchakra.util.PreferenciasApp
 import kotlinx.coroutines.launch
 
 /** Ajustes: apariencia (modo claro u oscuro), datos guardados en el celular e información de la app. */
 @Composable
-fun AjustesScreen(onBack: () -> Unit, onIrAcceso: () -> Unit = {}) {
+fun AjustesScreen(onBack: (() -> Unit)?, onIrAcceso: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -108,8 +127,8 @@ fun AjustesScreen(onBack: () -> Unit, onIrAcceso: () -> Unit = {}) {
             .background(MaterialTheme.colorScheme.background)
     ) {
         EncabezadoPantalla(
-            titulo = "Ajustes",
-            subtitulo = "Personaliza tu aplicación",
+            titulo = "Perfil",
+            subtitulo = "Tu cuenta y tus preferencias",
             onVolver = onBack
         )
 
@@ -125,18 +144,28 @@ fun AjustesScreen(onBack: () -> Unit, onIrAcceso: () -> Unit = {}) {
             EtiquetaSeccion("Cuenta")
             val authVm: AuthViewModel = viewModel()
             if (SesionUsuario.cuentaActiva) {
-                Tarjeta(padding = 16.dp) {
+                Tarjeta(padding = 18.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvatarIniciales(
-                            texto = inicialesDe(SesionUsuario.nombre ?: SesionUsuario.usuario),
-                            tamano = 56.dp
-                        )
-                        Spacer(modifier = Modifier.width(14.dp))
+                        // Avatar con anillo verde, como una insignia de la cuenta
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(listOf(Color(0xFF3B8A50), Color(0xFF123D1E)))
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AvatarIniciales(
+                                texto = inicialesDe(SesionUsuario.nombre ?: SesionUsuario.usuario),
+                                tamano = 62.dp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = SesionUsuario.nombre ?: SesionUsuario.usuario.orEmpty(),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
@@ -144,19 +173,20 @@ fun AjustesScreen(onBack: () -> Unit, onIrAcceso: () -> Unit = {}) {
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Insignia(
+                                texto = "Cuenta de agricultor",
+                                tipo = TipoEstado.EXITO,
+                                icono = IconosOjoD.Verificado
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    OutlinedButton(
+                    BotonPeligro(
+                        texto = "Cerrar sesión",
                         onClick = { authVm.cerrarSesion(onIrAcceso) },
-                        modifier = Modifier.fillMaxWidth(),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Text("Cerrar sesión", fontWeight = FontWeight.SemiBold)
-                    }
+                        icono = IconosOjoD.Volver
+                    )
                     Text(
                         text = "Tus datos siguen guardados en este celular.",
                         style = MaterialTheme.typography.bodySmall,
@@ -170,7 +200,8 @@ fun AjustesScreen(onBack: () -> Unit, onIrAcceso: () -> Unit = {}) {
                         icono = IconosOjoD.Verificado,
                         titulo = "Iniciar sesión o crear cuenta",
                         descripcion = "Para enviar tus datos al servidor y revisar diagnósticos",
-                        onClick = onIrAcceso
+                        onClick = onIrAcceso,
+                        extremo = { FlechaFila() }
                     )
                 }
             }
@@ -209,43 +240,94 @@ fun AjustesScreen(onBack: () -> Unit, onIrAcceso: () -> Unit = {}) {
                     icono = IconosOjoD.Papelera,
                     titulo = "Borrar historial de reportes",
                     descripcion = "Elimina los diagnósticos guardados en este celular",
-                    onClick = { confirmarBorrado = true }
+                    onClick = { confirmarBorrado = true },
+                    extremo = { FlechaFila() }
                 )
             }
 
             mensaje?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                val colores = LocalColoresApp.current
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colores.exitoFondo)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = IconosOjoD.Verificado,
+                        contentDescription = null,
+                        tint = colores.exitoTexto,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colores.exitoTexto
+                    )
+                }
             }
 
             EtiquetaSeccion("Respaldo")
             Tarjeta(padding = 8.dp) {
                 FilaAjuste(
-                    icono = Icons.Default.Storage,
+                    icono = IconosOjoD.Respaldo,
                     titulo = "Crear respaldo",
                     descripcion = "Guarda parcelas, reportes y fotos en un archivo .zip",
-                    onClick = { crearRespaldo.launch("ojodchakra-respaldo.zip") }
+                    onClick = { crearRespaldo.launch("ojodchakra-respaldo.zip") },
+                    extremo = { FlechaFila() }
                 )
                 FilaAjuste(
                     icono = IconosOjoD.Historial,
                     titulo = "Restaurar respaldo",
                     descripcion = "Agrega los datos de un respaldo sin borrar los que ya tienes",
-                    onClick = { restaurarRespaldo.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+                    onClick = { restaurarRespaldo.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
+                    extremo = { FlechaFila() }
                 )
             }
 
             EtiquetaSeccion("Acerca de")
             Tarjeta(padding = 8.dp) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_ojodchakra),
+                        contentDescription = "Logotipo de OjoDChakra",
+                        modifier = Modifier
+                            .size(52.dp)
+                            .border(2.dp, DoradoMarca, CircleShape)
+                            .padding(3.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .padding(4.dp)
+                    )
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "OjoDChakra",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "VERSIÓN 1.0 · TECSUP",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Diagnóstico de plagas en papa, sin internet. Proyecto Integrador.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                SeparadorSuave(modifier = Modifier.padding(horizontal = 6.dp))
                 FilaAjuste(
-                    icono = IconosOjoD.Info,
-                    titulo = "OjoDChakra · versión 1.0",
-                    descripcion = "Diagnóstico de plagas en papa, sin internet. Proyecto Integrador · TECSUP"
-                )
-                FilaAjuste(
-                    icono = Icons.Default.Storage,
+                    icono = IconosOjoD.Celular,
                     titulo = "Almacenamiento local",
                     descripcion = "Los reportes se guardan en el celular y se envían cuando hay internet"
                 )
@@ -300,8 +382,19 @@ private fun OpcionTema(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .clickable { onElegir(valor) },
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                if (seleccionada) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                else Color.Transparent
+            )
+            .border(
+                1.dp,
+                if (seleccionada) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else Color.Transparent,
+                RoundedCornerShape(18.dp)
+            )
+            .clickable { onElegir(valor) }
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconoContenedor(
@@ -329,6 +422,25 @@ private fun OpcionTema(
             selected = seleccionada,
             onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
+        )
+    }
+}
+
+/** Flecha al final de una fila tocable, dentro de un círculo suave. */
+@Composable
+private fun FlechaFila() {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = IconosOjoD.Siguiente,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

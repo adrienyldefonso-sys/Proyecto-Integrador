@@ -239,6 +239,96 @@ object IconosOjoD {
         }
     }
 
+    val Volver = icono("Volver") {
+        trazo { moveTo(19f, 12f); horizontalLineTo(5.5f); moveTo(11f, 6f); lineTo(5f, 12f); lineTo(11f, 18f) }
+    }
+
+    val Mas = icono("Mas") {
+        trazo { moveTo(12f, 5f); verticalLineTo(19f); moveTo(5f, 12f); horizontalLineTo(19f) }
+    }
+
+    val Siguiente = icono("Siguiente") {
+        trazo { moveTo(9.5f, 6f); lineTo(15.5f, 12f); lineTo(9.5f, 18f) }
+    }
+
+    val Compartir = icono("Compartir") {
+        relleno(0.25f) { circulo(17f, 5.5f, 2.5f); circulo(6.5f, 12f, 2.5f); circulo(17f, 18.5f, 2.5f) }
+        trazo {
+            circulo(17f, 5.5f, 2.5f); circulo(6.5f, 12f, 2.5f); circulo(17f, 18.5f, 2.5f)
+            moveTo(8.7f, 10.8f); lineTo(14.8f, 6.7f)
+            moveTo(8.7f, 13.2f); lineTo(14.8f, 17.3f)
+        }
+    }
+
+    val Respaldo = icono("Respaldo") {
+        relleno(0.25f) { moveTo(3.5f, 4.5f); horizontalLineTo(20.5f); verticalLineTo(8.5f); horizontalLineTo(3.5f); close() }
+        trazo {
+            moveTo(3.5f, 4.5f); horizontalLineTo(20.5f); verticalLineTo(8.5f); horizontalLineTo(3.5f); close()
+            moveTo(5f, 8.5f); verticalLineTo(18.5f); quadTo(5f, 20f, 6.5f, 20f); horizontalLineTo(17.5f)
+            quadTo(19f, 20f, 19f, 18.5f); verticalLineTo(8.5f)
+            moveTo(10f, 12f); horizontalLineTo(14f)
+        }
+    }
+
+    val Celular = icono("Celular") {
+        relleno(0.2f) { pinta(CUERPO_CELULAR) }
+        trazo { pinta(CUERPO_CELULAR); moveTo(10.5f, 18.3f); horizontalLineTo(13.5f) }
+    }
+
+    val Candado = icono("Candado") {
+        relleno(0.25f) { pinta(CUERPO_CANDADO) }
+        trazo {
+            pinta(CUERPO_CANDADO)
+            moveTo(8f, 10.5f); verticalLineTo(7.5f)
+            curveTo(8f, 5.3f, 9.8f, 3.5f, 12f, 3.5f)
+            curveTo(14.2f, 3.5f, 16f, 5.3f, 16f, 7.5f); verticalLineTo(10.5f)
+            moveTo(12f, 14.3f); verticalLineTo(16.7f)
+        }
+    }
+
+    val Ojo = icono("Ojo") {
+        relleno(0.2f) { pinta(CONTORNO_OJO) }
+        trazo { pinta(CONTORNO_OJO); circulo(12f, 12f, 3f) }
+    }
+
+    val OjoTachado = icono("OjoTachado") {
+        relleno(0.2f) { pinta(CONTORNO_OJO) }
+        trazo { pinta(CONTORNO_OJO); circulo(12f, 12f, 3f); moveTo(4f, 4f); lineTo(20f, 20f) }
+    }
+
+    val Lluvia = icono("Lluvia") {
+        relleno(0.25f) { pinta(NUBE_ALTA) }
+        trazo {
+            pinta(NUBE_ALTA)
+            moveTo(8.5f, 18.5f); lineTo(7.5f, 21f)
+            moveTo(12.5f, 18.5f); lineTo(11.5f, 21f)
+            moveTo(16.5f, 18.5f); lineTo(15.5f, 21f)
+        }
+    }
+
+    val Termometro = icono("Termometro") {
+        relleno(0.25f) { circulo(12f, 17.5f, 3.5f) }
+        trazo {
+            moveTo(10f, 14.6f); verticalLineTo(5.5f)
+            curveTo(10f, 4.4f, 10.9f, 3.5f, 12f, 3.5f)
+            curveTo(13.1f, 3.5f, 14f, 4.4f, 14f, 5.5f); verticalLineTo(14.6f)
+            circulo(12f, 17.5f, 3.5f)
+            moveTo(12f, 8.5f); verticalLineTo(14f)
+        }
+    }
+
+    val Humedad = icono("Humedad") {
+        relleno(0.25f) { pinta(GOTA) }
+        trazo { pinta(GOTA); moveTo(9f, 14.5f); curveTo(9f, 16.2f, 10.2f, 17.5f, 12f, 17.5f) }
+    }
+
+    val Perfil = icono("Perfil") {
+        relleno(0.25f) { pinta(CABEZA_PERFIL) }
+        trazo { pinta(CABEZA_PERFIL) }
+        relleno(0.25f) { pinta(HOMBROS) }
+        trazo { pinta(HOMBROS) }
+    }
+
     val Verificado = icono("Verificado") {
         relleno(0.25f) { pinta(CIRCULO) }
         trazo {
@@ -249,6 +339,44 @@ object IconosOjoD {
 }
 
 // Figuras compartidas
+private val NUBE_ALTA: PathBuilder.() -> Unit = {
+    moveTo(7.5f, 15.5f)
+    curveTo(4.9f, 15.5f, 3f, 13.6f, 3f, 11.1f)
+    curveTo(3f, 8.9f, 4.6f, 7.1f, 6.8f, 6.8f)
+    curveTo(7.6f, 3.9f, 10.2f, 2f, 13.3f, 2f)
+    curveTo(16.7f, 2f, 19.3f, 4.5f, 19.5f, 7.6f)
+    curveTo(21.5f, 8f, 22f, 9.8f, 22f, 11.2f)
+    curveTo(22f, 13.8f, 20f, 15.5f, 17.6f, 15.5f); close()
+}
+private val CUERPO_CELULAR: PathBuilder.() -> Unit = {
+    moveTo(9f, 2.5f); horizontalLineTo(15f); quadTo(17f, 2.5f, 17f, 4.5f); verticalLineTo(19.5f)
+    quadTo(17f, 21.5f, 15f, 21.5f); horizontalLineTo(9f); quadTo(7f, 21.5f, 7f, 19.5f); verticalLineTo(4.5f)
+    quadTo(7f, 2.5f, 9f, 2.5f); close()
+}
+private val CUERPO_CANDADO: PathBuilder.() -> Unit = {
+    moveTo(7f, 10.5f); horizontalLineTo(17f); quadTo(19f, 10.5f, 19f, 12.5f); verticalLineTo(18.5f)
+    quadTo(19f, 20.5f, 17f, 20.5f); horizontalLineTo(7f); quadTo(5f, 20.5f, 5f, 18.5f); verticalLineTo(12.5f)
+    quadTo(5f, 10.5f, 7f, 10.5f); close()
+}
+private val CONTORNO_OJO: PathBuilder.() -> Unit = {
+    moveTo(2.5f, 12f)
+    curveTo(5f, 7.5f, 8.3f, 5.5f, 12f, 5.5f)
+    curveTo(15.7f, 5.5f, 19f, 7.5f, 21.5f, 12f)
+    curveTo(19f, 16.5f, 15.7f, 18.5f, 12f, 18.5f)
+    curveTo(8.3f, 18.5f, 5f, 16.5f, 2.5f, 12f); close()
+}
+private val CABEZA_PERFIL: PathBuilder.() -> Unit = {
+    moveTo(12f, 3.5f)
+    curveTo(14.2f, 3.5f, 16f, 5.3f, 16f, 7.5f)
+    curveTo(16f, 9.7f, 14.2f, 11.5f, 12f, 11.5f)
+    curveTo(9.8f, 11.5f, 8f, 9.7f, 8f, 7.5f)
+    curveTo(8f, 5.3f, 9.8f, 3.5f, 12f, 3.5f); close()
+}
+private val HOMBROS: PathBuilder.() -> Unit = {
+    moveTo(4.5f, 20.5f)
+    curveTo(4.5f, 16.6f, 7.9f, 14f, 12f, 14f)
+    curveTo(16.1f, 14f, 19.5f, 16.6f, 19.5f, 20.5f); close()
+}
 private val PIN: PathBuilder.() -> Unit = {
     moveTo(5f, 10f)
     curveTo(5f, 6.1f, 8.1f, 3f, 12f, 3f)
@@ -360,6 +488,14 @@ private fun ImageVector.Builder.trazo(dibujo: PathBuilder.() -> Unit): ImageVect
 
 private fun ImageVector.Builder.relleno(alfa: Float, dibujo: PathBuilder.() -> Unit): ImageVector.Builder =
     path(fill = SolidColor(Color.Black), fillAlpha = alfa, pathBuilder = dibujo)
+
+/** Círculo completo con centro (cx, cy) y radio r, hecho con dos medios arcos. */
+private fun PathBuilder.circulo(cx: Float, cy: Float, r: Float) {
+    moveTo(cx + r, cy)
+    arcToRelative(r, r, 0f, true, true, -2 * r, 0f)
+    arcToRelative(r, r, 0f, true, true, 2 * r, 0f)
+    close()
+}
 
 // Permite reutilizar una figura compartida dentro de un trazo o relleno
 private fun PathBuilder.pinta(figura: PathBuilder.() -> Unit) = figura()

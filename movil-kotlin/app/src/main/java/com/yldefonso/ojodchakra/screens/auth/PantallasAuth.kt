@@ -1,5 +1,7 @@
 package com.yldefonso.ojodchakra.screens.auth
 
+import com.yldefonso.ojodchakra.ui.iconos.IconosOjoD
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +50,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -50,6 +64,7 @@ import com.yldefonso.ojodchakra.R
 import com.yldefonso.ojodchakra.ui.componentes.BotonPrincipal
 import com.yldefonso.ojodchakra.ui.componentes.BotonSecundario
 import com.yldefonso.ojodchakra.ui.componentes.FondoHojas
+import com.yldefonso.ojodchakra.ui.componentes.SeparadorSuave
 import com.yldefonso.ojodchakra.ui.theme.VerdeBosque
 import com.yldefonso.ojodchakra.ui.theme.VerdeBosqueMuyOscuro
 
@@ -61,19 +76,24 @@ fun PantallaBienvenida(
 ) {
     PantallaAcceso(
         titulo = "OjoDChakra",
-        subtitulo = "Diagnóstico de plagas en papa",
+        subtitulo = "Diagnóstico de plagas en papa, con o sin señal.",
         centrado = true,
         pie = {
+            SeparadorSuave(modifier = Modifier.padding(vertical = 4.dp))
             TextButton(
                 onClick = onSinConexion,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Usar sin conexión", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Usar sin conexión",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
             Text(
                 text = "Puedes escanear sin cuenta. Tus datos se envían al servidor cuando inicies sesión.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.85f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -81,18 +101,13 @@ fun PantallaBienvenida(
     ) {
         Text(
             text = "Bienvenido",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = "Inicia sesión para guardar tus parcelas y revisar tus diagnósticos con un agrónomo.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(4.dp))
         BotonPrincipal(
@@ -123,8 +138,8 @@ fun PantallaLogin(
         subtitulo = "Entra con tu usuario para enviar tus datos",
         onVolver = onVolver
     ) {
-        CampoAuth(usuario, { usuario = it }, "Usuario")
-        CampoAuth(contrasena, { contrasena = it }, "Contraseña", contrasena = true)
+        CampoAuth(usuario, { usuario = it }, "Usuario", icono = IconosOjoD.Perfil)
+        CampoAuth(contrasena, { contrasena = it }, "Contraseña", contrasena = true, icono = IconosOjoD.Candado)
         vm.error?.let { MensajeError(it) }
         BotonPrincipal(
             texto = if (vm.cargando) "Entrando..." else "Entrar",
@@ -136,7 +151,11 @@ fun PantallaLogin(
             onClick = onIrRegistro,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("¿No tienes cuenta? Regístrate")
+            Text(
+                "¿No tienes cuenta? Regístrate",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
@@ -158,17 +177,18 @@ fun PantallaRegistro(
         subtitulo = "Necesitas internet solo para crear tu cuenta",
         onVolver = onVolver
     ) {
-        CampoAuth(nombre, { nombre = it }, "Nombre completo")
-        CampoAuth(usuario, { usuario = it }, "Usuario (letras, números, . o _)")
+        CampoAuth(nombre, { nombre = it }, "Nombre completo", icono = IconosOjoD.Perfil)
+        CampoAuth(usuario, { usuario = it }, "Usuario (letras, números, . o _)", icono = IconosOjoD.Verificado)
         CampoAuth(
             valor = telefono,
             // Solo dígitos, máximo 9: un número de celular peruano
             alCambiar = { telefono = it.filter(Char::isDigit).take(9) },
             etiqueta = "Celular (9 dígitos)",
-            tipo = KeyboardType.Phone
+            tipo = KeyboardType.Phone,
+            icono = IconosOjoD.Celular
         )
-        CampoAuth(contrasena, { contrasena = it }, "Contraseña (mínimo 8 caracteres)", contrasena = true)
-        CampoAuth(confirmacion, { confirmacion = it }, "Repite la contraseña", contrasena = true)
+        CampoAuth(contrasena, { contrasena = it }, "Contraseña (mínimo 8 caracteres)", contrasena = true, icono = IconosOjoD.Candado)
+        CampoAuth(confirmacion, { confirmacion = it }, "Repite la contraseña", contrasena = true, icono = IconosOjoD.Candado)
         vm.error?.let { MensajeError(it) }
         BotonPrincipal(
             texto = if (vm.cargando) "Creando cuenta..." else "Crear cuenta",
@@ -180,9 +200,9 @@ fun PantallaRegistro(
 }
 
 /**
- * Marco común de las pantallas de acceso: fondo verde con hojas, logo, título
- * y un panel blanco con el formulario. [centrado] reparte el contenido en el
- * centro de la pantalla (sin desplazamiento). [pie] va debajo del panel.
+ * Marco común de las pantallas de acceso: arriba la marca sobre verde con hojas, y abajo
+ * un panel claro que sube como una hoja de papel con el formulario. En la bienvenida
+ * ([centrado]) el panel queda pegado al borde inferior y arriba se muestra el lema.
  */
 @Composable
 private fun PantallaAcceso(
@@ -193,75 +213,134 @@ private fun PantallaAcceso(
     pie: @Composable ColumnScope.() -> Unit = {},
     contenido: @Composable ColumnScope.() -> Unit
 ) {
+    val panel = MaterialTheme.colorScheme.surface
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(VerdeBosque, VerdeBosqueMuyOscuro)))
     ) {
         FondoHojas(modifier = Modifier.fillMaxSize(), color = Color.White)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .then(if (centrado) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = if (centrado) Arrangement.Center else Arrangement.Top
-        ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                if (onVolver != null) {
-                    IconButton(onClick = onVolver) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = Color.White
-                        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = if (centrado) 28.dp else 24.dp)
+            ) {
+                Box(modifier = Modifier.height(48.dp)) {
+                    if (onVolver != null) {
+                        IconButton(
+                            onClick = onVolver,
+                            modifier = Modifier
+                                .offset(x = (-8).dp)
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = IconosOjoD.Volver,
+                                contentDescription = "Volver",
+                                tint = Color.White
+                            )
+                        }
                     }
                 }
+                Spacer(Modifier.height(if (centrado) 28.dp else 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_ojodchakra),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(if (centrado) 76.dp else 58.dp)
+                            .border(3.dp, DoradoAcceso, CircleShape)
+                            .padding(4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .padding(6.dp)
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        text = "OJODCHAKRA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+                Spacer(Modifier.height(22.dp))
+                if (centrado) {
+                    Text(
+                        text = buildAnnotatedString {
+                            append("Un ojo en\ncada ")
+                            withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = DoradoAcceso)) {
+                                append("chakra")
+                            }
+                            append(".")
+                        },
+                        style = MaterialTheme.typography.displayMedium,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = subtitulo,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White.copy(alpha = 0.82f)
+                    )
+                } else {
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 32.dp, height = 3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(DoradoAcceso)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = subtitulo,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.82f)
+                    )
+                }
             }
-            Image(
-                painter = painterResource(id = R.drawable.logo_ojodchakra),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(96.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .padding(10.dp)
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = subtitulo,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(24.dp))
+            // En la bienvenida el panel se ajusta a su contenido y queda abajo; en los formularios
+            // ocupa todo el espacio restante hasta el borde, sin dejar huecos, y se desplaza por dentro
+            if (centrado) Spacer(Modifier.weight(1f))
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-                shadowElevation = 8.dp
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (centrado) Modifier else Modifier.weight(1f)),
+                shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp),
+                color = panel,
+                shadowElevation = 16.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    content = contenido
-                )
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Asa del panel, como una hoja que se puede deslizar
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .size(width = 40.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(MaterialTheme.colorScheme.outlineVariant)
+                    )
+                    contenido()
+                    pie()
+                }
             }
-            Spacer(Modifier.height(20.dp))
-            pie()
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
+
+private val DoradoAcceso = Color(0xFFE8C26A)
 
 @Composable
 private fun MensajeError(texto: String) {
@@ -278,14 +357,46 @@ private fun CampoAuth(
     alCambiar: (String) -> Unit,
     etiqueta: String,
     contrasena: Boolean = false,
-    tipo: KeyboardType = KeyboardType.Text
+    tipo: KeyboardType = KeyboardType.Text,
+    icono: ImageVector? = null
 ) {
+    var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = valor,
         onValueChange = alCambiar,
-        label = { Text(etiqueta) },
+        label = { Text(etiqueta, style = MaterialTheme.typography.bodyMedium) },
+        textStyle = MaterialTheme.typography.bodyLarge,
         singleLine = true,
-        visualTransformation = if (contrasena) PasswordVisualTransformation() else VisualTransformation.None,
+        shape = RoundedCornerShape(16.dp),
+        leadingIcon = if (icono != null) {
+            {
+                Icon(
+                    imageVector = icono,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        } else null,
+        trailingIcon = if (contrasena) {
+            {
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        imageVector = if (visible) IconosOjoD.OjoTachado else IconosOjoD.Ojo,
+                        contentDescription = if (visible) "Ocultar contraseña" else "Mostrar contraseña",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        } else null,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            cursorColor = MaterialTheme.colorScheme.primary
+        ),
+        visualTransformation = if (contrasena && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (contrasena) KeyboardType.Password else tipo
         ),

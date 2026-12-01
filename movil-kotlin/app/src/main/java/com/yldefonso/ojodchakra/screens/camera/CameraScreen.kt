@@ -1,5 +1,8 @@
 package com.yldefonso.ojodchakra.screens.camera
 
+import androidx.compose.ui.graphics.Brush
+import com.yldefonso.ojodchakra.ui.componentes.VerdeBotonClaro
+import com.yldefonso.ojodchakra.ui.componentes.VerdeBotonMedio
 import com.yldefonso.ojodchakra.ui.iconos.IconosOjoD
 import android.Manifest
 import android.content.pm.PackageManager
@@ -180,7 +183,7 @@ fun CameraScreen(
                     .background(Color.Black.copy(alpha = 0.45f))
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = IconosOjoD.Volver,
                     contentDescription = "Volver",
                     tint = Color.White
                 )
@@ -234,7 +237,8 @@ fun CameraScreen(
                     .border(3.dp, Color.White, CircleShape)
                     .padding(6.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
+                    // Disparador con el degradado verde de los botones de la marca
+                    .background(Brush.verticalGradient(listOf(VerdeBotonClaro, VerdeBotonMedio)))
                     .clickable(enabled = !isCapturing) {
                         val capture = imageCapture ?: return@clickable
                         isCapturing = true
