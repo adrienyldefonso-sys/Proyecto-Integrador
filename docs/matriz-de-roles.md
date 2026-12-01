@@ -34,6 +34,8 @@
 | Ver cuentas bloqueadas y desbloquearlas | No | No | No | Sí |
 | Consultar y exportar la auditoría de accesos | No | No | No | Sí |
 | Activar o desactivar agrónomos | No | No | No | Sí |
+| Pedir acceso como agrónomo con su constancia (formulario público) | No | Sí, queda pendiente hasta aprobación | No | No |
+| Aprobar o rechazar solicitudes de agrónomos y ver sus constancias | No | No | No | Sí |
 | Ver el resumen de calidad de los datos | No | No | No | Sí |
 | Ver los focos de tizón por zona (vigilancia de brotes) | No | No | No | Sí |
 | Ver el rendimiento del equipo de agrónomos | No | No | No | Sí |
@@ -58,6 +60,8 @@
 12. **Parcelas asignadas.** Una parcela creada por el administrador de datos pertenece al agricultor (campo `usuario`) y guarda quién la creó (campo `creada_por`). El agricultor la ve como suya en la app. La app no tiene pantalla para editar parcelas (solo consulta y registra), y la API de Spring tampoco expone edición ni borrado. Por eso no hay nada que bloquear: los cambios de una parcela se hacen en `/admin/`, con permisos del administrador de datos.
 
 13. **Comunicados.** El administrador los crea para todos los agricultores o para una zona (centro y radio). La app los descarga en cada sincronización de fondo, con conexión, y muestra como notificación solo los que no ha visto. La primera sincronización marca los existentes como vistos, para no notificar avisos antiguos. Si el usuario no concede el permiso de notificaciones (Android 13 y superior), la app sigue sincronizando sin mostrarlas.
+
+14. **Registro de agrónomos.** La solicitud crea una cuenta inactiva: no puede entrar al panel ni a la app hasta que el administrador la apruebe. Si la contraseña es correcta, el login explica el estado (pendiente o rechazada) y ese intento no cuenta como fallo. El administrador no puede activar a un agrónomo sin aprobar su solicitud. La constancia solo la ve el administrador, por una vista autenticada. El formulario acepta hasta 20 solicitudes por hora desde una misma IP.
 
 ## Códigos de respuesta
 

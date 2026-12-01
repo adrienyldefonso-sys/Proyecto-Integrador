@@ -100,6 +100,8 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "COERCE_DECIMAL_TO_STRING": False,
+    # Solicitudes de agrónomo sin sesión: se limitan por dirección IP
+    "DEFAULT_THROTTLE_RATES": {"registro_agronomo": "20/hour"},
 }
 
 # Panel web en desarrollo (React con Vite, que reenvía las peticiones a Django)

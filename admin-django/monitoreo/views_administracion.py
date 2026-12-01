@@ -11,7 +11,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import BloqueoAcceso, Diagnostico, EventoAuditoria, Parcela, SesionMovil, Usuario
+from .models import BloqueoAcceso, Diagnostico, EventoAuditoria, Parcela, SesionMovil, SolicitudAgronomo, Usuario
 from .permisos import EsAdministrador
 from .seguridad import desbloquear, normalizar_usuario, registrar_accion
 
@@ -73,6 +73,9 @@ class ResumenAdminView(APIView):
             "agricultores_activos": Usuario.objects.filter(rol=Usuario.Rol.AGRICULTOR, is_active=True).count(),
             "agricultores_desactivados": Usuario.objects.filter(rol=Usuario.Rol.AGRICULTOR, is_active=False).count(),
             "sesiones_moviles_vigentes": SesionMovil.objects.filter(expira__gt=ahora).count(),
+            "solicitudes_pendientes": SolicitudAgronomo.objects.filter(
+                estado=SolicitudAgronomo.Estado.PENDIENTE
+            ).count(),
             "parcelas_sin_ubicacion": Parcela.objects.filter(
                 Q(latitud__isnull=True) | Q(longitud__isnull=True)
             ).count(),
@@ -167,12 +170,18 @@ class AuditoriaCsvView(APIView):
         return respuesta
 
 
+def _solicitud_de(cuenta):
+    # Las cuentas creadas a mano por el administrador no tienen solicitud
+    return getattr(cuenta, "solicitud_agronomo", None)
+
+
 class AgronomosListView(APIView):
     permission_classes = [EsAdministrador]
 
     def get(self, request):
         cuentas = (
             Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO)
+            .select_related("solicitud_agronomo")
             .annotate(total_revisiones=Count("revisiones", distinct=True))
             .order_by("username")
         )
@@ -182,6 +191,7 @@ class AgronomosListView(APIView):
                 "usuario": cuenta.username,
                 "nombre": cuenta.first_name,
                 "activo": cuenta.is_active,
+                "solicitud_estado": getattr(_solicitud_de(cuenta), "estado", ""),
                 "ultimo_acceso": cuenta.last_login,
                 "revisiones": cuenta.total_revisiones,
                 "es_yo": cuenta.pk == request.user.pk,
@@ -201,6 +211,9 @@ class AgronomoEstadoView(APIView):
             raise ValidationError({"activo": "Indica true o false."})
         if cuenta.pk == request.user.pk and not activo:
             raise ValidationError({"activo": "No puedes desactivar tu propia cuenta."})
+        solicitud = _solicitud_de(cuenta)
+        if activo and solicitud is not None and solicitud.estado != SolicitudAgronomo.Estado.APROBADA:
+            raise ValidationError({"activo": "Revisa primero la solicitud de este agrónomo en Equipo de agrónomos."})
         cuenta.is_active = activo
         cuenta.save(update_fields=["is_active"])
         registrar_accion(request, "AGRONOMO_ESTADO", "usuario", cuenta.pk,
