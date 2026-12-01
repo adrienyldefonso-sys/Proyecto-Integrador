@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  react:
+    name: React (admin-react)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin-react/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  django:
+    name: Django (admin-django)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-django
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: admin-django/requirements.txt
+      - name: Dependencias del sistema para mysqlclient
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y default-libmysqlclient-dev pkg-config build-essential
+      - run: pip install -r requirements.txt
+      - run: python manage.py test
+        env:
+          DJANGO_SECRET_KEY: ci-solo-pruebas
+
+  spring:
+    name: Spring Boot (agricultor)
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-solo-pruebas
+          MARIADB_DATABASE: ojodchakra
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: web-springboot/agricultor/agricultor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - run: chmod +x mvnw
+      - run: ./mvnw -B test
+        env:
+          DB_USER: root
+          DB_PASSWORD: ci-solo-pruebas
+
+  kotlin:
+    name: Android (movil-kotlin)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: movil-kotlin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - run: ./gradlew :app:testDebugUnitTest
