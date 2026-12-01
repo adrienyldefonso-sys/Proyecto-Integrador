@@ -26,3 +26,9 @@ movil-kotlin/.kotlin/
 *.bak
 /web-springboot/datos.json
 /web-springboot/agricultor/admin-django/
+
+# Secretos de despliegue
+.env
+
+# APK firmado de release (no se versiona)
+movil-kotlin/app/release/

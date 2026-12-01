@@ -28,6 +28,11 @@ android {
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
+    lint {
+        // Falso positivo: activity-compose 1.13 no usa Fragment (MainActivity extiende ComponentActivity)
+        disable += "InvalidFragmentVersionForActivityResult"
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

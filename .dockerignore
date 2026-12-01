@@ -1,0 +1,12 @@
+.git
+.idea
+.gradle
+build
+**/build
+**/node_modules
+**/target
+admin-django/venv*
+movil-kotlin
+ia-modelo
+**/media
+.env
