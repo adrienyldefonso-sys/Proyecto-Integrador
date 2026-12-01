@@ -56,6 +56,19 @@ jobs:
   spring:
     name: Spring Boot (agricultor)
     runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-solo-pruebas
+          MARIADB_DATABASE: ojodchakra
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     defaults:
       run:
         working-directory: web-springboot/agricultor/agricultor
@@ -68,6 +81,9 @@ jobs:
           cache: maven
       - run: chmod +x mvnw
       - run: ./mvnw -B test
+        env:
+          DB_USER: root
+          DB_PASSWORD: ci-solo-pruebas
 
   kotlin:
     name: Android (movil-kotlin)
@@ -83,4 +99,4 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
-      - run: ./gradlew -B :app:testDebugUnitTest
+      - run: ./gradlew :app:testDebugUnitTest
