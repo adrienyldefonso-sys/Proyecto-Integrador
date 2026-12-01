@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         PreferenciasApp.cargar(this)
         SesionUsuario.cargar(this)
+        com.yldefonso.ojodchakra.red.EstadoRed.iniciar(this)
         ProgramadorSincronizacion.programarPeriodica(this)
         AvisosComunicados.crearCanal(this)
         AvisosComunicados.pedirPermisoUnaVez(this) { permiso -> respuestaNotificaciones.launch(permiso) }
